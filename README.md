@@ -14,6 +14,7 @@ Wände, Türen und Fenster stammen aus dem Fensterplan EG. Die Küche ist nach F
 - **Ansichten:** Wohnraum, Essecke, Von vorne, Von oben, Linkes Fach, Küche, Kinderküche
 - **Projekt 1 · Wohnzimmer-Einbauten:** Rückkasten mit Klappen, Trennwand mit Balken, Eckbank mit Rollkästen und Ablage, Ofen, Sofa und Tisch. Alle Regler und Schalter aus dem Einzelmodell sind übernommen.
 - **Projekt 3 · Hängeregal über der Halbinsel:** zwei Varianten zum Umschalten. Standard ist der Hängeschrank (50 cm tief) mit zwei zu beiden Seiten offenen Nischen für Vasen, die zweite Variante ein offenes Regal im Stahlrahmen. Maße per Regler.
+- **Projekt 7 · Holzlager unter Außentreppe und Laubengang (außen, Straßenseite):** zwei Varianten zum Umschalten. A: Palettengasse an der Wand ohne Pfosten, Einfahrt mit dem Hubwagen von links (Haustür), Gitterboxen oder gestapelte Paletten. B: festes Regal aus Lärche, von Hand befüllt, hoch unter der Treppe und zwischen den Fenstern, niedrig unter den Fenstern. Beide mit Pultdach unter der Treppe. Die Fenster bleiben frei. Ansicht „von vorne“ mit Schnitt an der Beetkante.
 - **Projekt 2 · Kinderküche an der Halbinsel:** Bank, Trittstufe und Kinder-Arbeitsplatz in einem (45 cm hoch, höchstens 40 cm tief, runde Ecken vorn). Ein Kind lässt sich stehend, sitzend oder schneidend zeigen.
 
 `wohnzimmer.html` ist das ursprüngliche Einzelmodell der Wohnzimmer-Einbauten. Es bleibt zum Vergleich erhalten.

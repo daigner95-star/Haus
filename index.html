@@ -538,7 +538,7 @@ const M={
   floorEG:lam(0xcfae84), larch:lam(0xbd8650), tread:lam(0xc7a072), steel:lam(0x2a2a2a), ground:lam(0x8db06a), white:lam(0xf5f5f3), eg:lam(0xb07c4a),
   slab:lam(0xd8d2c6), glassShower:new THREE.MeshLambertMaterial({color:0xd8ecf2,transparent:true,opacity:0.3,depthWrite:false,side:THREE.DoubleSide})
 };
-const G={}; ['EG','EGceil','egGarden','egKitchen','egWZ','egKids','egHang','egBed','egAR','egSD','OG','OGceil','DG','roof','balOG','furnOG','furnDG'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k]);});
+const G={}; ['EG','EGceil','egGarden','egKitchen','egWZ','egKids','egHang','egBed','egAR','egSD','egHolz','OG','OGceil','DG','roof','balOG','furnOG','furnDG'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k]);});
 const COLL=[]; // {x0,y0,x1,y1,z0,z1,furn?,tag?}
 let COLL_TAG=null; // Kennung für Kollisionsboxen, die beim Neubau eines Bauteils ersetzt werden
 function dropColl(tag){for(let i=COLL.length-1;i>=0;i--)if(COLL[i].tag===tag)COLL.splice(i,1);}
@@ -1893,7 +1893,148 @@ const SD=(function(){
   return {O,S,st,sliderDefs,build,report,plan};
 })();
 
-buildKitchenEG();WZ.build();buildEGGarden();KK.build();HS.build();KB.build();AR.build();SD.build();
+/* ================= Außen Projekt 7: Holzlager unter Außentreppe und Laubengang =================
+   Hausfront Straßenseite y = B. Pflaster davor 1,20 m tief (Angabe), Hof 0,25 m unter FFB (wie Außentreppe).
+   Fenster aus dem Fensterplan: x 4,192–5,207 und 6,312–6,972, Brüstung 0,87 m über FFB = 1,12 m über Pflaster. Sie bleiben frei.
+   Treppe, Laubengang und Granitstufe vor der Haustür (ab x 7,44) wie im Modell (nach Fotos).
+   A: Palettengasse an der Wand, Einfahrt mit dem Hubwagen von links (Seite Haustür), 1200er-Seite parallel zur Wand.
+   B: festes Regal aus Lärche, von Hand befüllt. Beide mit Pultdach aus Lärche unter der Treppe (die Gitterroststufen lassen Regen durch). */
+const HL=(function(){
+  const Z0=-0.25, SILL=0.87+0.25-0.05, XE=7.40;              // Pflaster (Hauskoord.), höchste Oberkante vor den Fenstern ab Pflaster, Ende vor der Granitstufe
+  const WIN=[[4.192,5.207],[6.312,6.972]];
+  const zL=Z_OG-0.04, rs=(zL+0.25)/17, zP=zL-14*rs, XA=LB_X0+0.05, LBU=zL-0.38, YR1=B+0.0+1.02;
+  const strBot=x=>(zL-0.12)+((zP-0.05)-(zL-0.12))*(XA-x)/XA-0.165;   // Unterkante innere Treppenwange
+  const roofTop=x=>Math.min(strBot(x)-0.01,LBU);
+  const roofBot=x=>roofTop(x)-0.025;
+  const clr=x=>(x>=LB_X0?LBU:roofBot(x))-Z0;                  // lichte Höhe ab Pflaster
+  const S={gap:5,stack:100,bayL:130,dB:70,fH:15,post:120};
+  const st={v:'A',load:'gb'};
+  const sliderDefsA=[
+    {k:'gap',label:'Abstand zur Hauswand',min:3,max:10,step:1,hint:'Luft hinter dem Holz. Gesetzt 5 cm.'},
+    {k:'stack',label:'Paletten: Stapelhöhe Holz',min:60,max:160,step:5,hint:'Nur bei „Paletten“. Vor den Fenstern wird automatisch niedriger gestapelt.'},
+    {k:'bayL',label:'Platz je Palette entlang der Wand',min:124,max:145,step:1,hint:'Gitterbox 124 cm, Europalette 120 cm, plus Luft zum Rangieren.'}];
+  const sliderDefsB=[
+    {k:'gap',label:'Abstand zur Hauswand',min:3,max:10,step:1,hint:'Luft hinter dem Holz. Gesetzt 5 cm.'},
+    {k:'dB',label:'Tiefe des Regals',min:50,max:90,step:1,hint:'70 cm = zwei Reihen 33-cm-Scheite mit Luft. Rest des Pflasters bleibt Gehweg.'},
+    {k:'fH',label:'Boden über dem Pflaster',min:10,max:25,step:1,hint:'Luft unter dem Holz.'},
+    {k:'post',label:'Pfostenabstand höchstens',min:80,max:150,step:5,hint:'Lärche 9 × 9 cm.'}];
+  const fmt=(v,d=2)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const cm=v=>Math.round(v*100).toLocaleString('de-DE');
+  // Texturen: Stirnseiten gespaltener Scheite, Lärche
+  const endTex=(function(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+    x.fillStyle='#3b2a1c';x.fillRect(0,0,256,256);let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    for(let row=-1;row<6;row++)for(let col=-1;col<6;col++){const cx=col*46+r()*16+18,cy=row*46+r()*16+18,R=25+r()*8,a0=r()*6.28,sp=1.9+r()*1.8;
+      x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a0+sp);x.closePath();x.fillStyle=`hsl(${30+r()*10},${35+r()*15}%,${58+r()*14}%)`;x.fill();
+      x.strokeStyle='rgba(90,60,30,0.35)';x.lineWidth=1;for(let j=1;j<4;j++){x.beginPath();x.arc(cx,cy,R*j/4,a0,a0+sp);x.stroke();}
+      x.strokeStyle='#5a3d24';x.lineWidth=2.5;x.beginPath();x.arc(cx,cy,R,a0,a0+sp);x.stroke();}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;})();
+  const sideTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');let sd=3;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    for(let y=0;y<128;){const h=9+r()*9;x.fillStyle=`hsl(${25+r()*10},${25+r()*15}%,${30+r()*16}%)`;x.fillRect(0,y,128,h);x.fillStyle='rgba(30,20,12,0.6)';x.fillRect(0,y+h-1.5,128,1.5);y+=h;}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+  const mat={side:lam(0x6b4c33),pal:lam(0xcdb48a),gb:lam(0x5d6268),larch:M.larch,larchD:lam(0xa8743f),mesh:new THREE.LineBasicMaterial({color:0x555a60})};
+  function logs(g,x0,y0,x1,y1,z0,z1){       // Stapel, Scheite quer zur Wand: Stirnseite vorne und hinten
+    const t=endTex.clone();t.needsUpdate=true;t.repeat.set((x1-x0)/0.55,(z1-z0)/0.55);
+    const u=sideTex.clone();u.needsUpdate=true;u.repeat.set(1,(z1-z0)/0.5);const sd=lam(0xffffff,{map:u});
+    const e=lam(0xffffff,{map:t});box(g,x0,y0,x1,y1,z0,z1,[sd,sd,mat.side,mat.side,e,e]);}
+  const sillOK=(x0,x1)=>!WIN.some(w=>x1>w[0]&&x0<w[1]);
+  function allowed(x0,x1){let h=9;for(let x=x0;x<=x1+1e-6;x+=0.01)h=Math.min(h,clr(Math.min(x,x1)));if(!sillOK(x0,x1))h=Math.min(h,SILL);return h;}
+  function farEnd(need){let a=0,b=LB_X0;for(let i=0;i<40;i++){const m=(a+b)/2;if(clr(m)>=need)b=m;else a=m;}return b;}
+  function geoA(){
+    const gap=S.gap/100,gb=st.load==='gb',H=gb?0.97:0.144+S.stack/100,need=H+0.10,bl=S.bayL/100;
+    const xf=farEnd(need),n=Math.max(0,Math.floor((XE-xf)/bl+1e-9));
+    const bays=[];for(let k=0;k<n;k++){const xa=xf+k*bl,xb=xa+bl,al=allowed(xa,xb);
+      const h=gb?0.97:Math.min(0.144+S.stack/100,al-0.10);bays.push({xa,xb,al,h,ok:al>=h+0.10-1e-6,win:!sillOK(xa,xb)});}
+    return {gap,gb,H,xf,bays,entry:XE-(xf+n*bl),W:gb?0.835:0.8,L:gb?1.24:1.2};
+  }
+  function geoB(){
+    const gap=S.gap/100,D=S.dB/100,fH=S.fH/100,yb=B+gap,yf=yb+D;
+    let xs=0;for(let x=0;x<LB_X0;x+=0.01)if(clr(x)>=fH+0.45){xs=x;break;}
+    const t1=WIN[0][1]+0.03,t2=WIN[1][0]-0.03;
+    const segs=[{k:'treppe',a:xs,b:LB_X0},{k:'tief',a:LB_X0,b:t1},{k:'hoch',a:t1,b:t2},{k:'tief',a:t2,b:XE}];
+    const top=x=>x<LB_X0?roofBot(x)-0.02:(x>=t1&&x<=t2)?LBU-0.02:Z0+SILL;
+    // Pfosten: Segmentgrenzen plus Zwischenpfosten
+    const posts=[];segs.forEach((s,i)=>{const n=Math.max(1,Math.ceil((s.b-s.a)/(S.post/100)-1e-9));for(let j=(i===0?0:1);j<=n;j++)posts.push(s.a+(s.b-s.a)*j/n);});
+    return {gap,D,fH,yb,yf,xs,t1,t2,segs,top,posts,zF:Z0+fH,shelf:Z0+SILL};
+  }
+  function roof(g,x0){                       // Pultdach unter der Treppe, von der Wand bis vor das Lager
+    const y0=B,y1=YR1+0.1,x1=LB_X0;if(x0>=x1)return;
+    beam(g,[x0,(y0+y1)/2,roofTop(x0)-0.0125],[x1,(y0+y1)/2,roofTop(x1)-0.0125],y1-y0,0.025,mat.larchD);
+    beam(g,[x0,y1-0.012,roofTop(x0)-0.06],[x1,y1-0.012,roofTop(x1)-0.06],0.024,0.12,mat.larch);   // Stirnbrett mit Tropfkante
+    beam(g,[x0,B+0.03,roofTop(x0)-0.05],[x1,B+0.03,roofTop(x1)-0.05],0.06,0.08,mat.larch);        // Wandlatte
+  }
+  function pallet(g,x0,y0){const L=1.2,W=0.8,z=Z0;
+    [y0,y0+W/2-0.05,y0+W-0.1].forEach(y=>ebox(g,x0,y,x0+L,y+0.1,z,z+0.022,mat.pal,false));
+    [x0,x0+L/2-0.0725,x0+L-0.145].forEach(x=>{[y0,y0+W/2-0.05,y0+W-0.1].forEach(y=>ebox(g,x,y,x+0.145,y+0.1,z+0.022,z+0.1,mat.pal,false));
+      ebox(g,x,y0,x+0.145,y0+W,z+0.1,z+0.122,mat.pal,false);});
+    [0,0.17,0.35,0.53,0.7].forEach(o=>ebox(g,x0,y0+o,x0+L,y0+o+0.1,z+0.122,z+0.144,mat.pal));}
+  function gbox(g,x0,y0){const L=1.24,W=0.835,z=Z0,h=0.97,zb=z+0.17;
+    [[x0,y0],[x0+L-0.04,y0],[x0,y0+W-0.04],[x0+L-0.04,y0+W-0.04]].forEach(([x,y])=>ebox(g,x,y,x+0.04,y+0.04,z,z+h,mat.gb,false));
+    ebox(g,x0,y0,x0+L,y0+W,z+0.10,zb,mat.gb);
+    [[x0,y0,x0+L,y0+0.03],[x0,y0+W-0.03,x0+L,y0+W],[x0,y0,x0+0.03,y0+W],[x0+L-0.03,y0,x0+L,y0+W]].forEach(r=>ebox(g,r[0],r[1],r[2],r[3],z+h-0.03,z+h,mat.gb,false));
+    const v=[],pv=(x,y,zz)=>{const p=P(x,y,zz);v.push(p.x,p.y,p.z);};
+    for(let x=x0+0.05;x<x0+L;x+=0.05){pv(x,y0-0.002,zb);pv(x,y0-0.002,z+h);pv(x,y0+W+0.002,zb);pv(x,y0+W+0.002,z+h);}
+    for(let y=y0+0.05;y<y0+W;y+=0.05){pv(x0-0.002,y,zb);pv(x0-0.002,y,z+h);pv(x0+L+0.002,y,zb);pv(x0+L+0.002,y,z+h);}
+    for(let zz=zb+0.05;zz<z+h;zz+=0.05){pv(x0,y0-0.002,zz);pv(x0+L,y0-0.002,zz);pv(x0,y0+W+0.002,zz);pv(x0+L,y0+W+0.002,zz);pv(x0-0.002,y0,zz);pv(x0-0.002,y0+W,zz);pv(x0+L+0.002,y0,zz);pv(x0+L+0.002,y0+W,zz);}
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.add(new THREE.LineSegments(bg,mat.mesh));
+    logs(g,x0+0.04,y0+0.04,x0+L-0.04,y0+W-0.04,zb,z+h-0.08);}
+  function build(){
+    const g=G.egHolz;clearGroup(g);
+    if(st.v==='A'){const q=geoA();roof(g,Math.max(0,q.xf-0.15));
+      // Prallleisten an der Wand: halten Paletten und Boxen auf Abstand zum Putz
+      [[0.08,0.20],[0.62,0.74]].forEach(([a,b])=>{ebox(g,q.xf-0.05,B+q.gap-0.024,XE,B+q.gap,Z0+a,Z0+b,mat.larch);
+        for(let x=q.xf;x<XE;x+=0.6)ebox(g,x,B,x+0.06,B+q.gap-0.024,Z0+a+0.02,Z0+b-0.02,mat.larch,false);});
+      q.bays.forEach(b=>{const x0=(b.xa+b.xb)/2-q.L/2,y0=B+q.gap;
+        if(q.gb)gbox(g,x0,y0);else{pallet(g,x0,y0);logs(g,x0,y0,x0+1.2,y0+0.8,Z0+0.144,Z0+b.h);}});
+      // Markierung der Einfahrt am Boden
+      const xe0=XE-q.entry;if(q.entry>0.05)ebox(g,xe0+0.03,B+q.gap,XE,B+q.gap+q.W,Z0,Z0+0.004,lam(0xd9c9a3,{transparent:true,opacity:0.6}),false);
+    }else if(st.v==='B'){const q=geoB();roof(g,Math.max(0,q.xs-0.1));
+      // Boden: Lagerhölzer und Bretter mit Fugen
+      const zs=q.zF-0.024;[q.yb+0.04,(q.yb+q.yf)/2,q.yf-0.04].forEach(y=>ebox(g,q.xs,y-0.04,XE,y+0.04,Z0,zs,mat.larchD,false));
+      for(let x=q.xs;x<XE-0.05;x+=0.14)ebox(g,x,q.yb,Math.min(x+0.12,XE),q.yf,zs,q.zF,mat.larch);
+      // Pfosten vorne und hinten
+      q.posts.forEach(x=>{const zt=q.top(Math.min(Math.max(x,q.xs+0.01),XE-0.01));[[q.yb,q.yb+0.09],[q.yf-0.09,q.yf]].forEach(([a,b])=>ebox(g,x-0.045,a,x+0.045,b,q.zF,zt,mat.larch));});
+      // Holz in den Fächern, oben jeweils 5 cm Luft
+      for(let i=0;i<q.posts.length-1;i++){const a=q.posts[i]+0.045,b=q.posts[i+1]-0.045;if(b-a<0.1)continue;const xm=(a+b)/2;
+        const zt=Math.min(q.top(a),q.top(b));
+        if(zt>q.shelf+0.35){logs(g,a,q.yb+0.02,b,q.yf-0.02,q.zF,q.shelf-0.05);ebox(g,a-0.045,q.yb,b+0.045,q.yf+0.02,q.shelf-0.035,q.shelf+0.005,mat.larch);
+          logs(g,a,q.yb+0.02,b,q.yf-0.02,q.shelf+0.005,zt-0.06);}
+        else logs(g,a,q.yb+0.02,b,q.yf-0.02,q.zF,zt-0.05);}
+      // Abdeckbretter auf den niedrigen Teilen (Ablage unter den Fenstern), vorne Riegel
+      q.segs.filter(s=>s.k==='tief').forEach(s=>{ebox(g,s.a-0.045,q.yb,s.b+0.045,q.yf+0.02,Z0+SILL-0.04,Z0+SILL,mat.larch);
+        ebox(g,s.a,q.yf-0.03,s.b,q.yf,q.zF,q.zF+0.10,mat.larch);});
+      const h=q.segs.find(s=>s.k==='hoch');ebox(g,h.a,q.yf-0.03,h.b,q.yf,LBU-0.14,LBU-0.02,mat.larch);
+      beam(g,[q.xs,q.yf-0.015,roofBot(q.xs)-0.08],[LB_X0,q.yf-0.015,roofBot(LB_X0)-0.08],0.03,0.12,mat.larch);   // Blende entlang der Treppe
+      // Seitenwand links an der Haustür: senkrechte Lärchenbretter
+      for(let y=q.yb;y<q.yf-0.01;y+=0.1)ebox(g,XE,y,XE+0.024,Math.min(y+0.085,q.yf),q.zF,Z0+SILL-0.04,mat.larch);
+    }
+    report();
+  }
+  function report(){
+    const el=document.getElementById('hrOut');if(!el)return;const c=ok=>ok?'ok':'warn';let rows;
+    if(st.v==='A'){const q=geoA();let tot=0;
+      rows=[['Gasse',`${cm(XE-q.xf)} cm lang, ${q.bays.length} Plätze, ${cm(q.gap)} cm Wandabstand`],
+        ['Gehweg vor der Gasse',`<span class="${c(1.2-q.gap-q.W>=0.3)}">${cm(1.2-q.gap-q.W)} cm</span>`]];
+      q.bays.slice().reverse().forEach((b,i)=>{const v=q.gb?0.77/1.45:1.2*0.8*(b.h-0.144);tot+=b.ok?v:0;
+        rows.push([`Platz ${i+1} (${i===0?'vorne':i===q.bays.length-1?'hinten':'Mitte'}${b.win?', vor Fenster':b.xa<LB_X0?', unter Treppe':''})`,
+          `<span class="${c(b.ok)}">${q.gb?'Gitterbox':'Palette, '+cm(b.h-0.144)+' cm Holz'}</span> · Luft ${cm(b.al-b.h)} cm`]);});
+      rows.push(['Einfahrt frei an der Haustür',`${cm(q.entry)} cm`],['Inhalt ca.',`${fmt(tot,1)} RM${q.gb?' ('+q.bays.length+' × 0,77 SRM)':''}`],
+        ['Fenster','<span class="ok">frei</span> (Oberkante vor Fenstern ≤ '+cm(SILL)+' cm)']);
+    }else if(st.v==='B'){const q=geoB();let v=0;
+      for(let x=q.xs;x<XE;x+=0.01){if(q.posts.some(p=>Math.abs(p-x)<0.045))continue;const zt=q.top(x),h=zt-q.zF-0.05-(zt>q.shelf+0.35?0.04:0);if(h>0)v+=h*0.01*(q.D-0.04);}
+      rows=[['Regal',`${cm(XE-q.xs)} cm lang, ${cm(q.D)} cm tief, ${q.posts.length} Pfostenpaare`],
+        ['Gehweg davor',`<span class="${c(1.2-q.gap-q.D>=0.35)}">${cm(1.2-q.gap-q.D)} cm</span>`],
+        ['Hoch: unter der Treppe / zwischen den Fenstern',`bis ${cm(clr(LB_X0-0.01))} / ${cm(LBU-Z0-0.02)} cm`],
+        ['Niedrig vor den Fenstern',`${cm(SILL)} cm, Brüstung ${cm(SILL+0.05)} cm`],
+        ['Inhalt ca.',`${fmt(v,1)} RM`],['Fenster','<span class="ok">frei</span>']];
+    }else rows=[['Ausgeblendet','']];
+    el.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    const a=document.getElementById('hrSlA'),b=document.getElementById('hrSlB'),l=document.getElementById('hrLoad');
+    if(a)a.style.display=st.v==='A'?'':'none';if(b)b.style.display=st.v==='B'?'':'none';if(l)l.style.display=st.v==='A'?'':'none';
+  }
+  return {S,st,sliderDefsA,sliderDefsB,build,report,clr};
+})();
+
+buildKitchenEG();WZ.build();buildEGGarden();KK.build();HS.build();KB.build();AR.build();SD.build();HL.build();
 buildStairs(W2);buildStairs(W3);
 [W2,W3].forEach(u=>{buildFurniture(u,'fixed');buildFurniture(u,'furn');});
 flushSlats();
@@ -1904,11 +2045,15 @@ const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=false;controls.maxPolarAngle=Math.PI/2-0.04;controls.minDistance=0.4;controls.maxDistance=60;
 /* ---------- Garten (garten/garten.js): Gelände, Terrasse, Hang, Nachbargrundstück, Pflanzen, Treppe zum Bach ---------- */
 let GARTEN=null;
+// Projekt 7: Schnitt an der Beetkante, damit Beet und Bäume den Blick aufs Holzlager nicht verdecken
+const BED_HIDE={on:false};
+function setBedHidden(on){BED_HIDE.on=on;renderer.clippingPlanes=on?[new THREE.Plane(new THREE.Vector3(0,0,1),B+1.25)]:[];
+  const bt=document.getElementById('hlBed');if(bt)bt.setAttribute('aria-pressed',String(on));requestRender();}
 controls.addEventListener('change',()=>requestRender());
 
 function applyVisibility(){
   const v=state.view,l=state.lvl;
-  const show={EG:true,EGceil:true,egGarden:true,egKitchen:true,egWZ:true,egKids:true,egHang:true,egBed:true,egAR:true,egSD:true,OG:true,OGceil:true,DG:true,roof:true,balOG:true,furnOG:state.furn,furnDG:state.furn};
+  const show={EG:true,EGceil:true,egGarden:true,egKitchen:true,egWZ:true,egKids:true,egHang:true,egBed:true,egAR:true,egSD:true,egHolz:true,OG:true,OGceil:true,DG:true,roof:true,balOG:true,furnOG:state.furn,furnDG:state.furn};
   if(v==='puppe'){show.roof=false;
     if(l==='EG'){['EGceil','OG','OGceil','DG','balOG','furnOG','furnDG'].forEach(k=>show[k]=false);}
     else if(l==='OG'){show.OGceil=false;show.DG=false;show.furnDG=false;}else{show.furnOG=false;}}
@@ -2166,6 +2311,9 @@ function sliderUI(host,defs,S,onChange){
 function egChanged(){if(state.view==='plan')document.getElementById('plan').innerHTML=planSVG(state.unit,state.lvl,state.furn,false);requestRender();}
 function egCam(name){
   state.unit=1;state.lvl='EG';
+  if(name==='holz'||name==='holzL'){setView('aussen',true);camera.fov=50;camera.updateProjectionMatrix();
+    if(name==='holz'){controls.target.copy(P(3.8,10.0,0.9));camera.position.copy(P(4.0,15.8,2.0));}else{camera.fov=62;camera.updateProjectionMatrix();controls.target.copy(P(3.0,10.0,0.7));camera.position.copy(P(9.2,10.75,1.65));}
+    controls.update();syncChips();applyVisibility();setBedHidden(name==='holz');return;}
   if(state.view!=='puppe')setView('puppe',true);
   let t,p;
   if(WZ.views[name])[t,p]=WZ.camWorld(WZ.views[name]());
@@ -2194,6 +2342,18 @@ function renderPanelEG(){
    '<h3>Ansichten</h3><div class="chips">'+
      [['raum','Wohnraum'],['ess','Essecke'],['vorne','Von vorne'],['oben','Von oben'],['detail','Linkes Fach'],['kueche','Küche'],['kinder','Kinderküche'],['haenge','Hängeregal'],['bett','Kinderbett'],['bettOben','Kinderbett von oben'],['sd','Schiebetür vom Flur'],['sdE','Schiebetür vom Eingang'],['arRegal','Abstellraum Regal rechts'],['ar','Abstellraum durch die Tür'],['arTuer','Abstellraum Türwand'],['arOben','Abstellraum von oben']]
      .map(([k,n])=>'<button class="chip" data-cam="'+k+'">'+n+'</button>').join('')+'</div>'+
+   '<h3>Projekt 7 · Holzlager unter Treppe und Laubengang (außen)</h3>'+
+   '<div class="chips">'+[['holz','Holzlager von vorne'],['holzL','Holzlager von links']].map(([k,n])=>'<button class="chip" data-cam="'+k+'">'+n+'</button>').join('')+'</div>'+
+   '<div class="chips">'+tb('hlBed',BED_HIDE.on)+'Schnitt an der Beetkante</button></div>'+
+   '<div class="chips" role="group" aria-label="Variante">'+[['A','A: Palettengasse (Hubwagen)'],['B','B: Festes Regal (Hand)'],['aus','Ausblenden']]
+     .map(([k,n])=>'<button class="chip" data-hrv="'+k+'" aria-pressed="'+(HL.st.v===k)+'">'+n+'</button>').join('')+'</div>'+
+   '<div class="chips" id="hrLoad" role="group" aria-label="Ladung">'+[['gb','Gitterboxen'],['pal','Paletten gestapelt']]
+     .map(([k,n])=>'<button class="chip" data-hrl="'+k+'" aria-pressed="'+(HL.st.load===k)+'">'+n+'</button>').join('')+'</div>'+
+   '<div id="hrSlA"></div><div id="hrSlB"></div><h4>Ergebnis</h4><table class="res" id="hrOut"></table>'+
+   '<p class="note"><b>A · Palettengasse:</b> Eine freie Gasse direkt an der Wand, ohne Pfosten. Du fährst mit dem Hubwagen von links (Haustür) ein und schiebst die erste Palette bis ganz nach hinten unter die Treppe. Entnommen wird vorne, leere Paletten fährst du heraus. Zwei Prallleisten aus Lärche an der Wand halten Boxen und Paletten 5 cm vom Putz. Vor den Fenstern steht nichts höher als 5 cm unter der Brüstung; eine Gitterbox (97 cm) passt darunter.</p>'+
+   '<p class="note"><b>B · Festes Regal:</b> Lärche 9 × 9 cm wie Balkon und Laubengang, Boden 15 cm über dem Pflaster mit Fugen. Rhythmus hoch – niedrig – hoch – niedrig: hoch unter der Treppe und zwischen den Fenstern, niedrig unter den Fenstern mit Abdeckbrett als Ablage. Ein Zwischenboden in Brüstungshöhe zieht eine durchgehende Linie. Gefüllt wird von Hand, Scheite 33 cm in zwei Reihen.</p>'+
+   '<p class="note"><b>Beide:</b> Pultdach aus Lärche unter der Treppe, von der Wand bis vor das Lager, denn durch die Gitterroststufen kommen Regen und Schnee. A und B lassen sich nicht kombinieren: Jeder Pfosten von B steht in der Gasse von A.</p>'+
+   '<p class="note"><b>Aus dem Modell:</b> Fenster und Brüstung (87 cm über FFB) aus dem Fensterplan. Treppe, Laubengang und Granitstufe vor der Haustür nach Fotos. <b>Angabe:</b> Pflaster 1,20 m tief, Palette längs zur Wand, Einfahrt von links. <b>Angenommen, bitte messen:</b> Pflaster 25 cm unter FFB (wie der Hof an der Treppe) – damit liegt die Brüstung 1,12 m über dem Pflaster. Lichte Höhe unter der Treppe an zwei Stellen, die Gasse endet bei 7,40 m vor der Granitstufe. Gitterbox 124 × 83,5 × 97 cm, 0,77 SRM ≈ 0,53 RM.</p>'+
    '<h3>Projekt 6 · Schiebetür zwischen Flur und Eingang</h3>'+
    '<div class="chips">'+tb('sdOpen',SD.st.open)+'Tür offen</button>'+tb('sdOn',SD.st.on)+'Tür zeigen</button></div>'+
    '<div id="sdSl"></div><h4>Ergebnis</h4><table class="res" id="sdOut"></table>'+
@@ -2265,6 +2425,13 @@ function renderPanelEG(){
   tog('kbPics',KB.st,'pics',KB.build);tog('kbBack',KB.st,'back',KB.build);tog('kbPull',KB.st,'pull',KB.build);
 tog('kbOn',KB.st,'on',KB.build);
   sliderUI(document.getElementById('sdSl'),SD.sliderDefs,SD.S,()=>{SD.build();egChanged();});SD.report();
+  sliderUI(document.getElementById('hrSlA'),HL.sliderDefsA,HL.S,()=>{HL.build();egChanged();});
+  sliderUI(document.getElementById('hrSlB'),HL.sliderDefsB,HL.S,()=>{HL.build();egChanged();});HL.report();
+  document.getElementById('hlBed').addEventListener('click',()=>setBedHidden(!BED_HIDE.on));
+  panel.querySelectorAll('[data-hrv]').forEach(b=>b.addEventListener('click',()=>{HL.st.v=b.dataset.hrv;
+    panel.querySelectorAll('[data-hrv]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));HL.build();egChanged();}));
+  panel.querySelectorAll('[data-hrl]').forEach(b=>b.addEventListener('click',()=>{HL.st.load=b.dataset.hrl;
+    panel.querySelectorAll('[data-hrl]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));HL.build();egChanged();}));
   tog('sdOpen',SD.st,'open',SD.build);tog('sdOn',SD.st,'on',SD.build);
   sliderUI(document.getElementById('arSl'),AR.sliderDefs,AR.S,()=>{AR.build();egChanged();});AR.report();
   panel.querySelectorAll('[data-arv]').forEach(b=>b.addEventListener('click',()=>{AR.st.v=b.dataset.arv;
@@ -2325,6 +2492,7 @@ function syncChips(){
 }
 let lastView='puppe';
 function setView(v,keepPlayer){
+  if(BED_HIDE.on)setBedHidden(false);
   if(v==='garten'&&!GARTEN)v='aussen';
   const was=state.view;
   if(v!=='garten')lastView=v;
