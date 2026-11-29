@@ -1641,14 +1641,19 @@ const AR=(function(){
   function vacuum(g,xa,xb,ya,yb){ // Bodenstaubsauger ca. 38 × 28 × 27 cm
     ebox(g,xa,ya,xb,yb,0.03,0.27,mat.vac);ebox(g,xa+0.02,ya+0.02,xb-0.02,yb-0.02,0,0.03,mat.wheel,false);
   }
+  function vacuumTall(g,xa,xb,ya,yb){ // Staubsauger mit Rohr und Schlauch, 110 cm hoch (gemessen), Grundfläche geschätzt
+    vacuum(g,xa,xb,ya,yb);const xc=(xa+xb)/2,yc=(ya+yb)/2;
+    cylZ(g,xc,yc,0.27,1.06,0.018,mat.hose,10);ebox(g,xc-0.05,yc-0.02,xc+0.05,yc+0.02,1.04,1.10,mat.vac,false);
+    cylAB(g,[xc-0.08,yc,0.2],[xc-0.07,yc,0.9],0.02,mat.wheel);
+  }
   function bucket(g,x,y){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.28,20),mat.bucket);c.position.copy(P(x,y,0.14));c.castShadow=true;g.add(c);}
   // flach an einer Wand: axis 'x' = Fläche parallel zur x-Achse (Dicke in y), 'y' = parallel zur y-Achse (Dicke in x)
-  function ironBoard(g,axis,a0,b0,z0){ // 125 × 38 × 4 cm, Spitze oben
-    if(axis==='x'){ebox(g,a0,b0,a0+0.38,b0+0.04,z0,z0+1.10,mat.iron);ebox(g,a0+0.07,b0,a0+0.31,b0+0.04,z0+1.10,z0+1.25,mat.iron);ebox(g,a0+0.08,b0+0.04,a0+0.30,b0+0.06,z0+0.1,z0+0.9,mat.ironL,false);}
-    else{ebox(g,b0,a0,b0+0.04,a0+0.38,z0,z0+1.10,mat.iron);ebox(g,b0,a0+0.07,b0+0.04,a0+0.31,z0+1.10,z0+1.25,mat.iron);ebox(g,b0-0.02,a0+0.08,b0,a0+0.30,z0+0.1,z0+0.9,mat.ironL,false);}
+  function ironBoard(g,axis,a0,b0,z0){ // 140 × 38 × 4 cm (Höhe gemessen), Spitze oben
+    if(axis==='x'){ebox(g,a0,b0,a0+0.38,b0+0.04,z0,z0+1.24,mat.iron);ebox(g,a0+0.07,b0,a0+0.31,b0+0.04,z0+1.24,z0+1.40,mat.iron);ebox(g,a0+0.08,b0+0.04,a0+0.30,b0+0.06,z0+0.1,z0+1.0,mat.ironL,false);}
+    else{ebox(g,b0,a0,b0+0.04,a0+0.38,z0,z0+1.24,mat.iron);ebox(g,b0,a0+0.07,b0+0.04,a0+0.31,z0+1.24,z0+1.40,mat.iron);ebox(g,b0-0.02,a0+0.08,b0,a0+0.30,z0+0.1,z0+1.0,mat.ironL,false);}
   }
-  function rack(g,axis,a0,b0,z0){ // Wäscheständer zusammengeklappt 55 × 110 × 7 cm
-    const w=0.55,h=1.10,t=0.07,f=0.025;
+  function rack(g,axis,a0,b0,z0){ // Wäscheständer zusammengeklappt 100 cm hoch (gemessen), 55 × 7 cm geschätzt
+    const w=0.55,h=1.00,t=0.07,f=0.025;
     const bx=(a,b,c,d,z,zz,m,e)=>axis==='x'?ebox(g,a,b,c,d,z,zz,m,e):ebox(g,b,a,d,c,z,zz,m,e);
     bx(a0,b0,a0+f,b0+t,z0,z0+h,mat.rack);bx(a0+w-f,b0,a0+w,b0+t,z0,z0+h,mat.rack);
     bx(a0,b0,a0+w,b0+t,z0+h-f,z0+h,mat.rack);bx(a0,b0,a0+w,b0+t,z0,z0+f,mat.rack);
@@ -1736,8 +1741,8 @@ const AR=(function(){
       const slotMin=h.x1-X0+S.work/100;
       const n=Math.max(1,Math.floor((X1-X0-slotMin-T)/(cw+T))),W=n*cw+(n+1)*T,xs=X1-W;
       const zTop=topUnder(yb,C-0.02);
-      const zr0=0.05+S.bay/100+T,rows=rowsFit(zr0,zTop-T);
-      const zU=1.30,nU=Math.max(0,Math.floor((xs-X0-T)/(cw+T))),WU=nU*cw+nU*T,xu=xs-WU,rowsU=rowsFit(zU+T,zTop-T);
+      const zr0=0.05+0.32+T,rows=rowsFit(zr0,zTop-T);   // unten in der Spalte: Eimer
+      const zU=1.15,nU=Math.max(0,Math.floor((xs-X0-T)/(cw+T))),WU=nU*cw+nU*T,xu=xs-WU,rowsU=rowsFit(zU+T,zTop-T);
       const cols=[];for(let i=0;i<n;i++)cols.push([xs+T+i*(cw+T),zr0,rows]);for(let i=0;i<nU;i++)cols.push([xu+i*(cw+T),zU+T,rowsU]);
       for(let i=0;i<=n;i++){const x=xs+i*(cw+T),mid=i>0&&i<n;pan(g,x,yf,x+T,yb,mid?zr0-T:0,zTop);}
       pan(g,xs,yf,X1,yb,zr0-T,zr0);pan(g,xu,yf,X1,yb,zTop-T,zTop);
@@ -1749,11 +1754,11 @@ const AR=(function(){
           ebox(g,(xa+xb)/2-0.05,yf+0.001,(xa+xb)/2+0.05,yf+0.007,z+bh-0.045,z+bh-0.02,mat.boxD,false);nBox.push('40 × 30');}});
       coll.push({x0:xs,x1:X1,y0:yf,y1:yb,z0:0,z1:zTop},{x0:xu-T,x1:xs,y0:yf,y1:yb,z0:zU,z1:zTop});
       // Linke Wand: Clips für die zwei Wischer
-      strip(g,6.20,Y0,6.55,Y0+0.025,1.45,1.52);
+      strip(g,6.15,Y0,6.85,Y0+0.025,1.45,1.52);   // Leiste links: Wischer und Bügelbrett
       if(st.items){
-        vacuum(g,xs+T+0.01,xs+T+0.29,yb-0.40,yb-0.02);
-        rack(g,'y',yb-0.55,xs-0.075,0.01);ironBoard(g,'y',yb-0.45,xs-0.125,0.01);bucket(g,h.x1+0.2,yf+0.12);
-        mop(g,6.27,Y0+0.02,'x');mop(g,6.45,Y0+0.02,'x');
+        bucket(g,xs+T+cw/2,yf+0.2);
+        rack(g,'y',yb-0.55,xs-0.075,0.01);vacuumTall(g,xs-0.38,xs-0.10,yb-0.40,yb-0.02);
+        mop(g,6.22,Y0+0.02,'x');mop(g,6.36,Y0+0.02,'x');ironBoard(g,'x',6.45,Y0+0.005,0.03);
       }
       info.D={xs,yf,W,slot:xs-X0,rows,n,nU,zTop};
     }
@@ -1780,11 +1785,11 @@ const AR=(function(){
       ['Gang (schmalste Stelle)',st.v==='aus'?'–':`<span class="${cls(a>=50)}">${fmt(a)} cm</span>`]];
     if(st.v!=='aus'){
       if(st.v==='D'){const d=info.D;rows.push(['Regal (B × T × H)',`${fmt((R.X1-R.X0)*100)} × 42 × ${fmt(d.zTop*100)} cm, vor den Rohren`]);
-        rows.push(['Unten an der Rückwandseite frei',`${fmt(d.slot*100)} cm breit bis 130 cm Höhe: Arbeitsraum, Wäscheständer, Bügelbrett, Eimer`]);}
+        rows.push(['Unten an der Rückwandseite frei',`${fmt(d.slot*100)} cm breit bis 115 cm Höhe: Arbeitsraum, Wäscheständer (100 cm) und Staubsauger (110 cm)`]);}
       rows.push(['Zählerschrank',st.v==='B'?'Rollwagen steht vor dem unteren Teil (Daten), zum Öffnen herausziehen':'frei']);
       const wf=workFree()*100;
       rows.push(['Arbeitsraum vor dem Heizkreisverteiler',`<span class="${cls(wf>=S.work-0.5)}">${fmt(wf)} cm</span> (Soll ${fmt(S.work)} cm)`]);
-      rows.push(['Heizkreisverteiler',st.v==='D'?'zum Teil hinter Wäscheständer und Bügelbrett: herausnehmen, dann frei':st.v==='C'?`Regal hängt darüber ab ${fmt(ukC*100)} cm (${fmt((ukC-h.z1)*100)} cm Luft zum Aushängen der Front)`:st.v==='B'?'frei, Borde darüber ab 125 cm':'frei']);
+      rows.push(['Heizkreisverteiler',st.v==='D'?'zum Teil hinter Wäscheständer und Staubsauger: herausnehmen, dann frei':st.v==='C'?`Regal hängt darüber ab ${fmt(ukC*100)} cm (${fmt((ukC-h.z1)*100)} cm Luft zum Aushängen der Front)`:st.v==='B'?'frei, Borde darüber ab 125 cm':'frei']);
       rows.push(['Holz (Platten, grob)',`ca. ${fmt(areaM2)} m² Multiplex oder Leimholz 18–19 mm`]);
       rows.push(['Leisten für die Boxen',`ca. ${fmt(stripM)} m`]);
     }
@@ -2195,17 +2200,17 @@ function renderPanelEG(){
    '<p class="note"><b>Gemessen:</b> Wand links neben der Öffnung 45 cm, Öffnung 1,00 m. Die Öffnung ist im Modell entsprechend verschoben. <b>Aus dem Foto geschätzt:</b> Höhe der Öffnung 2,01 m wie die anderen Türen, Sprechanlage und Schalter. Der Spiegel kommt weg. <b>Gesetzt:</b> mittlere Breite 110 cm, Baumkante ±3 cm, Dicke 5 cm, 6 cm über der Öffnung, 1,5 cm Abstand zur Wand.</p>'+
    '<p class="note"><b>Bitte beachten:</b> Ein Brett aus einem Stück mit 1,1 m Breite braucht einen Stamm von gut 1,2 m Durchmesser. Das ist selten und teuer. Es muss technisch trocken sein (8–10 % Holzfeuchte) und braucht hinten eingelassene Gratleisten oder Flachstähle, damit es sich nicht wölbt. Wo die Baumkante schmal ist, bleibt seitlich ein Spalt, sie schließt also nicht dicht. Bei ca. 80 kg braucht es einen Beschlag für mindestens 100 kg und Halter, die in tragendes Holz der Wand geschraubt sind.</p>'+
    '<h3>Projekt 5 · Abstellraum (Technik)</h3>'+
-   '<p class="note">Raum 1,09 × 1,78 m, Holzregale, Euroboxen als Schubladen auf Leisten. Ansichten oben: „Abstellraum Regal rechts“, „Abstellraum durch die Tür“, „Abstellraum Türwand“ und „Abstellraum von oben“.</p>'+
+   '<p class="note">Raum 1,08 × 1,80 m (Aufmaß), Holzregale, Euroboxen als Schubladen auf Leisten. Ansichten oben: „Abstellraum Regal rechts“, „Abstellraum durch die Tür“, „Abstellraum Türwand“ und „Abstellraum von oben“.</p>'+
    '<div class="chips" role="group" aria-label="Modell">'+[['D','D: Regal rechts'],['A','A: Türwand'],['B','B: Maximal'],['C','C: Über dem Verteiler'],['aus','Nur Bestand']]
      .map(([k,n])=>'<button class="chip" data-arv="'+k+'" aria-pressed="'+(AR.st.v===k)+'">'+n+'</button>').join('')+'</div>'+
    '<div class="chips">'+tb('arItems',AR.st.items)+'Sachen zeigen</button>'+tb('arCart',AR.st.out)+'Rollwagen herausziehen (B)</button></div>'+
    '<div id="arSl"></div><h4>Ergebnis</h4><table class="res" id="arOut"></table>'+
-   '<p class="note"><b>D · Raumhohes Regal rechts:</b> Rechts vor den Rohren ein Regal über die ganze Breite, 42 cm tief, bis unter den Rohrverteiler. Zur Türwand hin eine Spalte vom Boden bis oben, unten mit Staubsauger. Zur Rückwand hin bleibt es unten bis 1,30 m frei: Das ist der Arbeitsraum vor dem Heizkreisverteiler, und dort stehen Wäscheständer, Bügelbrett und Eimer. Darüber sind zwei weitere Spalten mit Euroboxen. Die Wischer hängen an Clips an der linken Wand.</p>'+
+   '<p class="note"><b>D · Raumhohes Regal rechts:</b> Rechts vor den Rohren ein Regal über die ganze Breite, 42 cm tief, bis unter den Rohrverteiler. Zur Türwand hin eine Spalte vom Boden bis oben, ganz unten steht der Eimer. Zur Rückwand hin bleibt es unten bis 1,15 m frei: Das ist der Arbeitsraum vor dem Heizkreisverteiler, und dort stehen Wäscheständer (100 cm) und Staubsauger (110 cm mit Schlauch). Darüber sind zwei weitere Spalten mit Euroboxen. Bügelbrett (140 cm) und die zwei Wischer hängen an einer Leiste an der linken Wand.</p>'+
    '<p class="note"><b>A · Regal an der Türwand:</b> Regal 42 cm tief vom Boden bis unter den Rohrverteiler, an die Rohre rechts geschoben. Unten ein offenes Fach für Staubsauger und Eimer, darüber Euroboxen 40 × 30, oben Kartons. Bügelbrett, Wäscheständer und Wischer hängen an einer Leiste an der linken Wand. Die Rückwand mit der Technik bleibt frei.</p>'+
    '<p class="note"><b>B · Maximal:</b> wie A, dazu ein schmaler Rollwagen mit Euroboxen 40 × 30 vor dem unteren Teil des Zählerschranks (Daten). Er endet vor dem Heizkreisverteiler und lässt sich zum Öffnen herausziehen. Dazu drei Borde mit kleinen Euroboxen über dem Heizkreisverteiler, ab 1,25 m über der Steckdose, und eine Ablage für Kartons über der Tür.</p>'+
    '<p class="note"><b>C · Regal über dem Heizkreisverteiler:</b> Regal an der Rückwand, an die Wand gehängt, ohne Seiten bis zum Boden, damit die Front des Kastens frei aushängbar bleibt. Die Steckdose liegt in einem Fach (praktisch zum Laden). Der Staubsauger parkt davor. An der Türwand hängen Wäscheständer und Bügelbrett an Leisten, darüber läuft eine Ablage für Kartons. Die Boxen sind bequem zwischen Knie und Augenhöhe, es passen aber weniger hinein.</p>'+
    '<p class="note"><b>Gemessen:</b> Rückwand bis Türwand 1,08 m (Modell nach Werkplan 1,09 m). Holzständer bis Rohrwand 1,80 m. Raumhöhe 2,40 m. Tür 70 cm, 7,5 cm neben den Holzständern. Zählerschrank 35 cm breit, rechte Kante 53 cm ab Holzständerwand, zwei gleiche Teile (unten Daten, oben Zähler), Unterkante 20 cm, 3 cm dazwischen. Heizkreisverteiler-Kasten 120 cm breit, 12,5 cm tief, Oberkante 69 cm, 6 cm vor der Rohrwand. Steckdose 93,5 cm vor der Rohrwand. Rohre ragen am Boden 30 cm, auf Brusthöhe 25 cm in den Raum. Waagrechte Rohre 82–100 cm. Erstes senkrechtes Rohr 51 cm ab Rückwand. Rohrverteiler oben: Unterkante 2,05 m. Alle Maße ab der fertigen Platte der Holzständerwand. <b>Von dir gesetzt:</b> 40 cm Arbeitsraum vor dem Heizkreisverteiler. Die Front wird nach oben ausgehängt. Die Holzständerwand wird geschlossen.</p>'+
-   '<p class="note"><b>Noch geschätzt:</b> Höhe der beiden Zählerschrank-Teile (je 80 cm). Rohrverteiler oben 40 cm tief. <b>Gesetzt:</b> Euroboxen 40 × 30 und 30 × 20, Platten 19 mm. Staubsauger ca. 38 × 28 × 27 cm, Eimer Ø 30 cm, Bügelbrett 125 × 38 cm, Wäscheständer zusammengeklappt 110 × 55 × 7 cm.</p>'+
+   '<p class="note"><b>Noch geschätzt:</b> Höhe der beiden Zählerschrank-Teile (je 80 cm). Rohrverteiler oben 40 cm tief. <b>Gesetzt:</b> Euroboxen 40 × 30 und 30 × 20, Platten 19 mm. Eimer Ø 30 cm. <b>Gemessen:</b> Staubsauger 110 cm hoch mit Schlauch, Bügelbrett 140 cm, Wäscheständer zusammengeklappt 100 cm hoch. <b>Geschätzt:</b> Staubsauger-Grundfläche 38 × 28 cm, Bügelbrett 38 cm breit, Wäscheständer 55 × 7 cm.</p>'+
    '<h3>Projekt 4 · Kinderbett in der Nische, Kinderzimmer 1</h3>'+
    '<div class="chips" role="group" aria-label="Kopfende">'+[['aussen','Kopfende Außenwand'],['bad','Kopfende Badwand']].map(([k,n])=>'<button class="chip" data-kbh="'+k+'" aria-pressed="'+(KB.st.head===k)+'">'+n+'</button>').join('')+'</div>'+
    '<div class="chips">'+tb('kbBack',KB.st.back)+'Gitter auch hinten</button>'+tb('kbPics',KB.st.pics)+'Bilder</button>'+tb('kbOn',KB.st.on)+'Bett zeigen</button></div>'+
