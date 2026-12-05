@@ -1434,26 +1434,26 @@ const HS=(function(){
    Pfosten und Deckenbalken an der Fensterwand (aus Projekt 1) teilen die Fensterwand in zwei Abschnitte.
    Maße in cm, ab Wandoberfläche. */
 const ST=(function(){
-  const S={boardH:15, depth:20, railAx:7, led:16.5, wallEnd:371.6, anchor:50, clip:60, maxLen:300, cornerA:3};
+  const S={boardH:15, depth:17.5, railAx:7, led:13.5, wallEnd:371.6, anchor:50, clip:70, maxLen:300, cornerA:3};
   const st={open:true, led:true, xray:false, drill:false};
   const BT=1.5, CT=1.5, GAP=1;                 // Brett 1,5 cm (gemessen), Trägerplatte 15 mm (gesetzt), Luft zur Wand
   const RAIL={w:1.4, h:0.9, step:19};           // PRIMAX 14 × 9 mm, Löcher ca. alle 19 cm
   const ORDER={S2:240, S3:540, S3parts:3, gliders:80, prof:6, profLen:200, rolls:3, rollLen:500, clips:20, verb:3, psu:200};
   const sliderDefs=[
     {k:'boardH', label:'Höhe Stuckbrett (ab Decke)', min:10, max:25, step:0.5, hint:'15 cm (gemessen).'},
-    {k:'depth', label:'Tiefe ab Wand (Außenseite Brett)', min:16, max:30, step:0.5, hint:'Gesetzt 20 cm. Brett 1,5 cm stark.'},
+    {k:'depth', label:'Tiefe ab Wand (Außenseite Brett)', min:16, max:30, step:0.5, hint:'17,5 cm: 1 cm Luft + Trägerplatte aus demselben 15-cm-Brett + Brett 1,5 cm.'},
     {k:'railAx', label:'Vorhangschiene: Achse ab Wand', min:4, max:12, step:0.5, hint:'Griffe stehen nicht vor. 7 cm lässt Platz für Fensterbank und Falten.'},
-    {k:'led', label:'LED-Profil: Kante zur Wand', min:8, max:26, step:0.5, hint:'Vor dem verkleideten Pfosten (16 cm), direkt hinter dem Brett.'},
+    {k:'led', label:'LED-Profil: Kante zur Wand', min:8, max:26, step:0.5, hint:'Direkt hinter dem Brett (Profil 2 cm breit).'},
     {k:'wallEnd', label:'Akzentwand: Länge bis Wandende am Flur', min:330, max:390, step:0.5, hint:'Aus dem Werkplan. Bitte messen.'},
     {k:'anchor', label:'Abstand der Betonschrauben', min:30, max:80, step:1, hint:'Gesetzt 50 cm, 5 cm vom Plattenende.'},
-    {k:'clip', label:'Abstand der LED-Klammern (höchstens)', min:40, max:90, step:1, hint:'20 Klammern bestellt.'},
+    {k:'clip', label:'Abstand der LED-Klammern (höchstens)', min:40, max:90, step:1, hint:'20 Klammern bestellt: mit 70 cm reichen sie genau.'},
     {k:'maxLen', label:'Brettlänge höchstens', min:200, max:400, step:1, hint:'3 m (deine Bretter).'},
     {k:'cornerA', label:'Schenkel Eckverbinder LED', min:1, max:10, step:0.5, hint:'Geschätzt. Bitte am Teil messen.'}
   ];
   const f1=v=>(Math.round(v*10)/10).toLocaleString('de-DE',{maximumFractionDigits:1});
   const mat={board:lam(0xf6f4ee), boardX:lam(0xf6f4ee,{transparent:true,opacity:0.25,depthWrite:false}), carrier:lam(0xe2cfa6),
     alu:lam(0xc9ccd0), ledOn:new THREE.MeshBasicMaterial({color:0xffd08a}), ledOff:lam(0xf1efe6), joint:lam(0x6b5a48),
-    curtain:lam(0xe8e1d2,{transparent:true,opacity:0.88}), drill:new THREE.MeshBasicMaterial({color:0xd0342c}),
+    curtain:lam(0x6b7440), drill:new THREE.MeshBasicMaterial({color:0xd0342c}),
     glow:new THREE.MeshBasicMaterial({color:0xffc870,transparent:true,opacity:0.16,depthWrite:false,side:THREE.DoubleSide})};
   /* Geometrie in Hauskoordinaten; Abschnitte: S1 Akzentwand (entlang y), S2 Ecke bis Pfosten, S3 Pfosten bis Hochschrank (entlang x) */
   function geo(){
@@ -1476,8 +1476,8 @@ const ST=(function(){
     return {acc,gw,xa,xb,xc,D,led,e,a,an,segs,z:Z_EGC*100};
   }
   /* Stöße: Brett und Trägerplatte höchstens maxLen lang, Plattenstoß weit weg vom Brettstoß und von den Schienenverbindern */
-  function joints(g){
-    const M=S.maxLen, Lb=g.b1-g.b0, Lc=g.c1-g.c0, nb=Math.ceil(Lb/M-1e-9), nc=Math.ceil(Lc/M-1e-9);
+  function joints(g,Mx){
+    const M=Mx||S.maxLen, Lb=g.b1-g.b0, Lc=g.c1-g.c0, nb=Math.ceil(Lb/M-1e-9), nc=Math.ceil(Lc/M-1e-9);
     const eq=(a,b,n)=>{const r=[];for(let i=1;i<n;i++)r.push(a+(b-a)*i/n);return r;};
     if(nb<=2&&nc<=2){
       const bs=nb===2?range(g.b1-M,g.b0+M):[null], cs=nc===2?range(g.c1-M,g.c0+M):[null];
@@ -1490,6 +1490,39 @@ const ST=(function(){
     }
     return {bj:eq(g.b0,g.b1,nb), cj:eq(g.c0,g.c1,nc).map(v=>v+30)};
   }
+  /* Stöße so wählen, dass möglichst wenige 3-m-Rohbretter nötig sind (Brett und Platte aus demselben Brett).
+     Bedingungen: Stück höchstens maxLen − 1,5 cm (1 cm Begradigen, Sägeschnitt), Brettstücke ≥ 80 cm, Plattenstücke ≥ 40 cm,
+     Plattenstoß ≥ 30 cm vom Brettstoß und von den Schienenverbindern. Danach: Stöße möglichst mittig. */
+  const TRIM=1, KERF=0.3;
+  function packCount(L){const M=S.maxLen-TRIM;const bins=[];[...L].sort((a,b)=>b-a).forEach(x=>{const r=bins.find(r=>r>=x+KERF);
+    if(r!==undefined)bins[bins.indexOf(r)]-=x+KERF;else bins.push(M-x-KERF);});return bins.length;}
+  let jCache={key:'',val:null};
+  function bestJoints(q){
+    const key=JSON.stringify([S,WZ.S.clad,WZ.S.ww]);if(jCache.key===key)return jCache.val;
+    const M=S.maxLen-TRIM-0.5, opts={}, fixed=[S.boardH];
+    q.segs.forEach(g=>{
+      const Lb=g.b1-g.b0, Lc=g.c1-g.c0, nb=Math.ceil(Lb/M-1e-9), nc=Math.ceil(Lc/M-1e-9);
+      if(nb>2||nc>2){const j=joints(g,M);opts[g.id]=[{bj:j.bj,cj:j.cj,v:0}];return;}
+      const st=g.id==='S3'?2.5:10;
+      const bs=nb===2?stepRange(Math.max(g.b1-M,g.b0+80),Math.min(g.b0+M,g.b1-80),st):[null];
+      const cs=nc===2?stepRange(Math.max(g.c1-M,g.c0+40),Math.min(g.c0+M,g.c1-40),st):[null];
+      const list=[];
+      bs.forEach(b=>cs.forEach(c=>{
+        if(c!==null){if(b!==null&&Math.abs(b-c)<30)return;if(g.rj.some(r=>Math.abs(c-r)<30))return;}
+        list.push({bj:b===null?[]:[b],cj:c===null?[]:[c],v:(b===null?0:Math.abs(b-(g.b0+g.b1)/2))+(c===null?0:0.5*Math.abs(c-(g.c0+g.c1)/2))});}));
+      if(!list.length){const j=joints(g,M);list.push({bj:j.bj,cj:j.cj,v:0});}
+      opts[g.id]=list;
+    });
+    const lens=(g,o)=>{const r=[],pb=[g.b0,...o.bj,g.b1],pc=[g.c0,...o.cj,g.c1];
+      for(let i=1;i<pb.length;i++)r.push(pb[i]-pb[i-1]);for(let i=1;i<pc.length;i++)r.push(pc[i]-pc[i-1]);return r;};
+    const ids=q.segs.map(g=>g.id);let best=null;
+    const rec=(k,acc,v,sel)=>{if(k===ids.length){const n=packCount([...fixed,...acc]);const sc=n*1e6+v;if(!best||sc<best.sc)best={sc,sel:{...sel},n};return;}
+      const g=q.segs[k];opts[g.id].forEach(o=>{sel[g.id]=o;rec(k+1,acc.concat(lens(g,o)),v+o.v,sel);});};
+    rec(0,[],0,{});
+    jCache={key,val:best};return best;
+  }
+  function stepRange(a,b,st){const r=[];if(a>b)return r;for(let v=a;v<=b+1e-9;v+=st)r.push(Math.round(v*10)/10);if(r[r.length-1]<b-0.05)r.push(Math.round(b*10)/10);
+    const m=(a+b)/2;r.push(Math.round(m*10)/10);return r;}
   function range(a,b){const r=[];for(let v=Math.ceil(a);v<=Math.floor(b);v++)r.push(v);if(!r.length)r.push((a+b)/2);return r;}
   const pieces=(a,b,j)=>{const p=[a,...j,b];const r=[];for(let i=0;i<p.length-1;i++)r.push([p[i],p[i+1]]);return r;};
   function anchorsOf(a,b){const L=b-a,n=Math.max(2,Math.ceil((L-10)/S.anchor-1e-9)+1),r=[];for(let i=0;i<n;i++)r.push(a+5+i*(L-10)/(n-1));return r;}
@@ -1498,13 +1531,24 @@ const ST=(function(){
   /* Bauplan: Stücke, Bohrungen, LED, Schiene */
   function plan(){
     const q=geo(), out={q,boards:[],carriers:[],anchors:[],led:[],rails:[]};
+    const bj=bestJoints(q);out.rawBoards=bj.n;
     q.segs.forEach(g=>{
-      const j=joints(g);g.j=j;
+      const j=bj.sel[g.id];g.j=j;
       pieces(g.b0,g.b1,j.bj).forEach((p,i,arr)=>out.boards.push({seg:g,a:p[0],b:p[1],miter:g.id!=='S3'&&i===0,joint:[i>0,i<arr.length-1]}));
       pieces(g.c0,g.c1,j.cj).forEach(p=>{out.carriers.push({seg:g,a:p[0],b:p[1]});anchorsOf(p[0],p[1]).forEach(s=>out.anchors.push({seg:g,s}));});
       out.led.push({seg:g,a:g.l0,b:g.l1,L:g.l1-g.l0});
       if(g.r0!==undefined)out.rails.push({seg:g,a:g.r0,b:g.r1,L:g.r1-g.r0});
     });
+    // Vorhang: je Öffnung zwei Teile, die sich in der Mitte treffen (Skizze); offen neben der Öffnung zusammengeschoben
+    const ww=WZ.ww()*100, pw=q.acc*100+240, w1=[pw-ww,pw], w2=[pw+20,pw+20+ww], dr=[KU.door[0]*100,KU.door[1]*100];
+    const r2=out.rails[0], r3=out.rails[1], mid=a=>(a[0]+a[1])/2, wm=(w2[1]+dr[0])/2;
+    const pn=[['V1','Fenster Sofa, Seite Akzentwand',r2.a,mid(w1),'a'],['V2','Fenster Sofa, Seite Pfosten',mid(w1),r2.b,'b'],
+      ['V3','Fenster 2, Seite Pfosten',r3.a,mid(w2),'a'],['V4','Fenster 2, Seite Schiebetür',mid(w2),wm,'b'],
+      ['V5','Schiebetür, Seite Fenster',wm,mid(dr),'a'],['V6','Schiebetür, Seite Küche',mid(dr),r3.b,'b']];
+    const tot=pn.reduce((t,v)=>t+v[3]-v[2],0);let left=ORDER.gliders;
+    out.curt=pn.map(([id,name,a,b,side],i)=>{const w=b-a;const n=i===pn.length-1?left:Math.round(ORDER.gliders*w/tot);left-=n;
+      const stack=Math.max(12,0.2*w);return {id,name,a,b,w,n,stack,side,seg:i<2?'S2':'S3'};});
+    out.curtH=q.z-CT-RAIL.h-1.5-1.5;
     // LED-Profile aus 2-m-Stangen, Reste zusammenlegen (Sägeschnitt 0,3 cm)
     const bins=[];let full=0;const rest=[];
     out.led.forEach(l=>{full+=Math.floor(l.L/ORDER.profLen);const r=l.L-Math.floor(l.L/ORDER.profLen)*ORDER.profLen;if(r>0.5)rest.push(r);});
@@ -1549,11 +1593,9 @@ const ST=(function(){
   // Vorhang als Wellenband; offen: an den Wandstücken zusammengeschoben, keine Fensterfläche verdeckt
   function curtains(g,p,q,zt){
     const ww=WZ.ww(), pw=q.acc+2.40, w2b=pw+0.20+ww, door0=KU.door[0], y=q.gw+S.railAx/100, zb=0.015;
-    const r2=p.rails[0], r3=p.rails[1];
-    const split=(w2b+door0)/2;
-    const panels=st.open?[[r2.a/100,r2.a/100+0.32,true],[split-0.3,split,true],[r3.b/100-0.45,r3.b/100,true]]
-      :[[r2.a/100,r2.b/100,false],[r3.a/100,split,false],[split,r3.b/100,false]];
-    panels.forEach(([x0,x1,dense])=>wave(g,x0,x1,y,zt,zb,dense));
+    p.curt.forEach(c=>{let a=c.a/100,b=c.b/100;
+      if(st.open){if(c.side==='a')b=a+c.stack/100;else a=b-c.stack/100;}
+      wave(g,a+0.003,b-0.003,y,zt,zb,st.open);});
   }
   function wave(g,x0,x1,y,zt,zb,dense){
     const w=Math.max(0.02,x1-x0), per=dense?0.045:0.12, amp=dense?0.045:0.03, nx=Math.max(8,Math.ceil(w/per*6));
@@ -1585,7 +1627,8 @@ const ST=(function(){
       ['Verbinder Slim (Ecke, Stoß in S3)',`<span class="${cls(verb<=ORDER.verb)}">${verb} | ${ORDER.verb}</span>`],
       ['Leistung LED (11 W/m) | Netzteil',`<span class="${cls(W<=0.8*ORDER.psu)}">${f1(W)} W | ${ORDER.psu} W</span>`],
       ['Unterkante Brett über Fenster/Schiebetür',`${f1(q.z-S.boardH-winTop)} cm Luft (Oberkante ${f1(winTop)} cm)`],
-      ['Unterkante Brett über Hochschrank',`<span class="${cls(free>=1)}">${f1(free)} cm${free<1?', Brett stößt auf den Schrank':''}</span>`],
+      ['Ende an der Hochschrank-Front (Schrank '+f1(KU.tallH*100)+' cm hoch)',`Brett endet davor, darüber ${f1(q.z-KU.tallH*100)} cm frei`],
+      ['Rohbretter à '+f1(S.maxLen)+' cm (Brett und Trägerplatte)',`${p.rawBoards}`],
       ['Schleuderwagen: Abstand bei 80 Stück',`ca. ${f1((ORDER.S2+ORDER.S3)/ORDER.gliders)} cm`]
     ];
     const el=document.getElementById('stOut');if(el)el.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
@@ -1611,6 +1654,9 @@ const ST=(function(){
         (g.rj.length?`, Schienenverbinder bei ${g.rj.map(rel).join(', ')} cm`:'')+
         `. Betonschrauben bei ${an.join(' · ')} cm, ${f1(q.an)} cm ab Wand.</li>`;}).join('');
     const sv=document.getElementById('stSec');if(sv)sv.innerHTML=section(q);
+    const vt=document.getElementById('stCurt');if(vt)vt.innerHTML='<tr><th>Vorhang (olivgrün)</th><th class="n">Breite zu | offen</th></tr>'+
+      p.curt.map(c=>`<tr><td>${c.id} ${c.name}<br><small>${c.n} Schleuderwagen, Stoff bei Faktor 2: ${f1(2*c.w)} cm</small></td><td class="n">${f1(c.w)} | ${f1(c.stack)} cm</td></tr>`).join('')+
+      `<tr><td>Fertighöhe aller Teile</td><td class="n">ca. ${f1(p.curtH)} cm</td></tr>`;
   }
   // Querschnitt an der Fensterwand
   function section(q){
@@ -1634,7 +1680,7 @@ const ST=(function(){
       `<text x="${D+4.5}" y="${H+5.6}" text-anchor="end">Tiefe ${f1(D)}</text></g></svg>`;
   }
   function geoPlan(){const p=plan();return p;}
-  return {S,st,sliderDefs,build,report,plan:geoPlan,geo};
+  return {S,st,sliderDefs,build,report,plan:geoPlan,geo,clipsOf,anchorsOf,ORDER,BT,CT,GAP,RAIL};
 })();
 
 /* ================= EG Projekt 4: Kinderbett in der Nische von Kinderzimmer 1 =================
@@ -2562,10 +2608,11 @@ function renderPanelEG(){
    '<h4>Schnitt an der Fensterwand (cm ab Wand)</h4><div id="stSec"></div>'+
    '<div id="stSl"></div><h4>Ergebnis</h4><table class="res" id="stOut"></table>'+
    '<h4>Zuschnitt</h4><table id="stCut"></table>'+
+   '<h4>Vorhang</h4><table id="stCurt"></table>'+
    '<h4>Stöße und Betonschrauben</h4><ul class="note" id="stJoint"></ul>'+
-   '<p class="note"><b>Befestigung:</b> Trägerplatte 15 mm Multiplex, mit dem Brett auf dem Boden verleimt und alle 25 cm verschraubt. Betonschrauben 6 mm Senkkopf, ca. 55–60 mm lang, durch die vorgebohrte Platte (Durchsteckmontage), Bohrtiefe mit Anschlag ca. 50 mm. Vor jedem Loch mit dem Ortungsgerät nach Leerrohren und Bewehrung suchen; bei Treffer 3 cm daneben. Schiene mit Senkkopf 3,5 × 16 mm in jedes 2. Loch, dazu die Endlöcher und beidseits jedes Verbinders. LED-Klammern mit 3 × 12 mm, das Profil wird nur eingeklickt.</p>'+
+   '<p class="note"><b>Befestigung:</b> Trägerplatte aus demselben Brett (15 × 1,5 cm), in der Garage mit dem Stuckbrett verleimt und alle 30 cm von vorn verschraubt (versenkt, gespachtelt). Betonschrauben 6 mm Senkkopf, ca. 55–60 mm lang, durch die vorgebohrte Platte (Durchsteckmontage), Bohrtiefe mit Anschlag ca. 50 mm. Vor jedem Loch mit dem Ortungsgerät nach Leerrohren und Bewehrung suchen; bei Treffer 3 cm daneben. Schiene mit Senkkopf 3,5 × 16 mm in jedes 2. Loch, dazu die Endlöcher und beidseits jedes Verbinders. LED-Klammern mit 3 × 12 mm, das Profil wird nur eingeklickt.</p>'+
    '<p class="note"><b>Bestellt:</b> Interdeco PRIMAX 240 cm und 540 cm (3 × 180 cm mit Verbindern), 80 Schleuderwagen. meine-LEDs: 6 × 2 m Profil Aufputz Flach, 1 Eckverbinder 90°, 20 Klammern Typ U, 7 Längsverbinder Typ X, 3 × 5 m COB 24 V 2700 K 11 W/m, 3 Verbinder Slim, Netzteil 200 W. <b>Gemessen:</b> Brett 15 cm hoch, 1,5 cm stark, Bretter höchstens 3 m.</p>'+
-   '<p class="note"><b>Geschätzt, bitte prüfen:</b> Wandlängen aus dem Werkplan (Akzentwand bis Wandende am Flur 371,6 cm), Pfostenlage aus Projekt 1, Schenkel des Eckverbinders 3 cm, Brett weiß. <b>Gesetzt:</b> Tiefe 20 cm, Schiene 7 cm, LED 16,5 cm ab Wand, Vorhang nur an der Fensterwand, offen an den Wandstücken zusammengeschoben. Einspeisung der LED folgt später.</p>'+
+   '<p class="note"><b>Geschätzt, bitte prüfen:</b> Wandlängen aus dem Werkplan (Akzentwand bis Wandende am Flur 371,6 cm), Pfostenlage aus Projekt 1, Schenkel des Eckverbinders 3 cm, Brett weiß. <b>Gesetzt:</b> Tiefe 17,5 cm, Schiene 7 cm, LED 13,5 cm ab Wand. Vorhang olivgrün, nur an der Fensterwand, 6 Teile: je Öffnung zwei, die sich in der Mitte treffen (nach deiner Skizze). Einspeisung der LED folgt später.</p>'+
    '<h3>Projekt 7 · Holzlager unter Treppe und Laubengang (außen)</h3>'+
    '<div class="chips">'+[['holz','Holzlager von vorne'],['holzL','Holzlager von links']].map(([k,n])=>'<button class="chip" data-cam="'+k+'">'+n+'</button>').join('')+'</div>'+
    '<div class="chips">'+tb('hlBed',BED_HIDE.on)+'Schnitt an der Beetkante</button></div>'+
