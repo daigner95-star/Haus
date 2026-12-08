@@ -562,8 +562,9 @@ const VP = {
   car: { u: -8.6, v: 18.8, L: 4.75, B: 1.92 },
 };
 // Garage innen: Tor-Variante, Auto, Werkbank, Lagerboden. Lage von Wasseranschluss und Wallbox ab Innenkante Hofwand (geschätzt, Maß folgt)
-CFG.ga = { rev: 2, tor: 'sek', torH: 2.37, loft: true, loftZ: 2.20, wb: 'kammer', wbEnd: 'hinten', wbSlide: false,
-  car: true, carRev: true, carGap: 0.35, carOff: -0.25, heck: true, doors: true, sinkX: 1.50, wbxX: 2.20 };
+CFG.ga = { rev: 3, tor: 'sek', torH: 2.37, lift: 'aus', liftSel: '2', liftDown: 0, liftUp: 2.25, wbX: 2.80, wbB: 1.95, wbRot: '0', loft: true, loftZ: 2.20, wb: 'kammer', wbEnd: 'hinten', wbSlide: true,
+  car: true, carRev: true, carGap: 0.35, carOff: -0.25, heck: true, doors: true, sinkX: 0.93, wbxX: 1.93, wbWing: false, wbSplit: false, wbRail: true, wbOut: true, wbSled: 0 };
+let GA_BENCH = null;
 // Nebengebäude parallel zur Grenze SO. Lokal: a = quer ab SO-Wand Richtung Hof, b = längs ab Giebel zum Haus
 function garFrame() {
   const G = CFG.vp.garage, B0 = CFG.boundary[1], B1 = CFG.boundary[0], dl = Math.hypot(B1[0] - B0[0], B1[1] - B0[1]);
@@ -839,12 +840,21 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
         <p class="small" id="gaTorNote"></p>
       </div>
       <div class="vdesc">
+        <h2>Stauraum über dem Auto: Hubboden</h2>
+        <p class="small muted">Plattformen an Seilen, mit Kurbel herunterlassen und beladen, dann wieder hochkurbeln. Geht nur mit Rolltor, weil sonst Torblatt und Schienen unter der Decke liegen. Unten nur, wenn das Auto draußen ist.</p>
+        <div class="editor" id="gaLiftF"></div>
+        <div class="tablewrap"><table id="gaLiftTab"></table></div>
+        <p class="small" id="gaLiftNote"></p>
+      </div>
+      <div class="vdesc">
         <h2>Tesla Model Y</h2>
         <div class="editor" id="gaCarF"></div>
         <div class="tablewrap"><table id="gaCarTab"></table></div>
       </div>
       <div class="vdesc">
-        <h2>Werkbank, Ausguss, Wallbox</h2>
+        <h2>Werkbank (Entwurf 6), Ausguss, Wallbox</h2>
+        <p class="small muted">Fünf Module auf Hebelrollen: Tischkreissäge mit Schiebeschlitten, Werktisch mit Tauchsägen-Station, Kappsägen-Wendetisch, Sauger, Frästisch mit Klappflügel. Gekoppelt 3,81 m, mit Schlitten 4,22 m.</p>
+        <div class="row"><button class="btn" id="gaWbMid">In die Mitte (Auto draußen)</button><button class="btn" id="gaWbBack">Zurück an die Kammerlwand</button></div>
         <div class="editor" id="gaWbF"></div>
         <p class="small" id="gaWbInfo"></p>
       </div>
@@ -1048,7 +1058,8 @@ function load() {
     if (typeof s.lattice === 'boolean') CFG.lattice = s.lattice;
     if (s.ga && typeof s.ga === 'object') for (const [f, x] of Object.entries(s.ga)) if (f in CFG.ga && typeof x === typeof CFG.ga[f] && (typeof x !== 'number' || isFinite(x))) CFG.ga[f] = x;
     if (!['sek', 'dach', 'roll'].includes(CFG.ga.tor)) CFG.ga.tor = 'sek';
-    if (!s.ga || s.ga.rev !== 2) { CFG.ga.torH = 2.37; CFG.ga.rev = 2; } // Torhöhe jetzt gemessen
+    if (!s.ga || s.ga.rev !== 3) Object.assign(CFG.ga, { torH: 2.37, sinkX: 0.93, wbxX: 1.93, rev: 3 }); // Torhöhe, Ausguss, Wallbox jetzt gemessen
+    if (!['aus', 'eins', 'drei'].includes(CFG.ga.lift)) CFG.ga.lift = 'aus'; if (CFG.ga.lift !== 'aus') CFG.ga.tor = 'roll';
     if (s.vp && typeof s.vp === 'object') {
       if (s.vp.garage && s.vp.garage.src !== 'aufmass') delete s.vp.garage; // ältere Werte durch Aufmaß ersetzt
       for (const k of ['garage', 'pav', 'nb', 'zaun']) if (s.vp[k]) for (const [f, x] of Object.entries(s.vp[k])) if (f in CFG.vp[k] && typeof x === typeof CFG.vp[k][f] && (typeof x === 'string' || isFinite(x))) CFG.vp[k][f] = x;
@@ -1734,15 +1745,8 @@ function gaObstacles(g) {
   add('Rückwand', g.Win, 9, -9, 9, 0, 9);
   const s = GI.sink; add('Ausgussbecken', C.sinkX - s.w / 2, C.sinkX + s.w / 2, g.bG0, g.bG0 + s.d, s.z0, s.top);
   const w = GI.wbx; add('Wallbox', C.wbxX - w.w / 2, C.wbxX + w.w / 2, g.bG0, g.bG0 + w.d, w.z0, w.z1);
-  const B = benchRect(g); if (B) add('Werkbank', B.x0, B.x1, B.b0, B.b1, 0, GI.wbH);
+  const B = benchRect(g); if (B) for (const r of B.rects) add('Werkbank', r.x0, r.x1, r.b0, r.b1, 0, GI.wbH);
   return ob;
-}
-function benchRect(g) {
-  const C = CFG.ga, L = C.wbSlide ? GI.wbLs : GI.wbL, D = GI.wbD;
-  if (C.wb === 'kammer') { const x0 = C.wbEnd === 'vorne' ? 0.15 : g.Win - L; return { x0, x1: x0 + L, b0: g.bG1 - D, b1: g.bG1, L, wall: g.Win - 0.15, where: 'an der Kammerlwand' }; }
-  if (C.wb === 'technik') { const x0 = C.wbEnd === 'vorne' ? 0.15 : g.xTec - L; return { x0, x1: x0 + L, b0: g.bG0, b1: g.bG0 + D, L, wall: g.xTec - 0.15, where: 'an der Technikwand' }; }
-  if (C.wb === 'rueck') return { x0: g.Win - D, x1: g.Win, b0: g.bG1 - L, b1: g.bG1, L, wall: g.bG1 - g.b0, where: 'an der Rückwand (SO)' };
-  return null;
 }
 const RATE = g => g >= 0.80 ? ['bequem', 'ok'] : g >= 0.60 ? ['eng', 'warn'] : g >= 0.45 ? ['sehr eng', 'warn'] : ['kaum aussteigen', 'bad'];
 function gaCarCalc() {
@@ -1767,28 +1771,196 @@ function gaCarCalc() {
   // Heckklappe
   const xr = C.carRev ? xw : xt, hk = { x0: C.carRev ? xr - 1.0 : xr - GI.heckS, x1: C.carRev ? xr + GI.heckS : xr + 1.0 };
   const behind = C.carRev ? C.carGap : xt;
-  const gc = gateCalc(C.tor), loftOver = C.loft && hk.x1 > gc.x0, heckLoft = loftOver ? CFG.ga.loftZ - GI.heckH : Infinity;
+  const gc = gateCalc(C.tor), Lf = liftCalc(), loftOver = Lf ? true : C.loft && hk.x1 > gc.x0, heckLoft = Lf ? Math.min(...Lf.pf.map(p => p.z)) - GI.heckH : loftOver ? CFG.ga.loftZ - GI.heckH : Infinity;
   let heckGate = Infinity; if (!C.carRev) for (const z of gc.Z) if (hk.x0 < z.x1) heckGate = Math.min(heckGate, z.bot(Math.max(hk.x0, z.x0)) - GI.heckH);
   // Ladeanschluss hinten links (Fahrerseite) → Wallbox
   const portX = C.carRev ? xw - 0.25 : xt + 0.25, portB = C.carRev ? bc - B2 : bc + B2;
   const cable = Math.abs(portX - C.wbxX) + Math.abs(portB - g.bG0) + 1.0;
   return { g, xt, xw, bc, tech, kam, driver, pass, hits, behind, heckLoft, heckGate, cable, front: xt, dF, dR };
 }
+// ---------- Werkbank Entwurf 6: fünf Module auf Hebelrollen (Maße aus dem Werkbank-Modell) ----------
+// Lokal: lx längs (links → rechts von vorn gesehen), y hoch, lz Tiefe ab Rückseite (0 = hinten, 0,70 = vorn). Module: TKS, Werktisch, KS, VAC, RT.
+const WB = { D: 0.70, H: 0.90, mods: [['TKS', 0.70], ['MFT', 0.80], ['KS', 0.76], ['VAC', 0.90], ['RT', 0.65]], split: 0.40, sled: 0.405, wingOpen: 0.62, wingShut: 0.141, rail: 0.15, out: 0.40 };
+function benchDims(C = CFG.ga) {
+  const sled = C.wbSlide ? WB.sled : 0, gap = C.wbSplit ? WB.split : 0, wing = C.wbWing ? WB.wingOpen : WB.wingShut;
+  let x = 0; const xs = WB.mods.map(([n, w], i) => { const s = x; x += w + (i < 4 ? gap : 0); return { n, w, x: s }; });
+  const Lm = x, back = C.wbRail ? WB.rail : 0, out = C.wb === 'frei' && C.wbOut ? WB.out : 0;
+  return { sled, gap, wing, xs, Lm, back, out, L: sled + Lm + wing };
+}
+// Lage in der Garage: Ursprung (lx = 0, lz = 0) in (x, b), Richtung A der Bank (längs) und F (nach vorn)
+function benchRect(g) {
+  const C = CFG.ga; if (C.wb === 'aus') return null;
+  const d = benchDims(C), D = WB.D; let A, o, where, wall;
+  if (C.wb === 'kammer') { A = [1, 0]; const x0 = C.wbEnd === 'vorne' ? 0.15 : g.Win - d.L; o = [x0 + d.sled, g.bG1 - d.back]; where = 'an der Kammerlwand'; wall = [0.15, g.Win]; }
+  else if (C.wb === 'technik') { A = [-1, 0]; const x1 = C.wbEnd === 'vorne' ? 0.15 + d.L : g.Win; o = [x1 - d.sled, g.bG0 + d.back]; where = 'an der Technikwand'; wall = [0.15, g.Win]; }
+  else if (C.wb === 'rueck') { A = [0, -1]; o = [g.Win - d.back, g.bG1 - d.sled]; where = 'an der Rückwand (SO)'; wall = [g.b0, g.bG1]; }
+  else { const r = (parseFloat(C.wbRot) || 0) * Math.PI / 180; A = [Math.round(Math.cos(r)), Math.round(Math.sin(r))];
+    const F0 = [A[1], -A[0]], lc = (-d.sled + d.Lm + d.wing) / 2; o = [C.wbX - A[0] * lc - F0[0] * D / 2, C.wbB - A[1] * lc - F0[1] * D / 2]; where = 'frei in der Garage'; wall = null; }
+  const F = [A[1], -A[0]], T = (lx, lz) => [o[0] + A[0] * lx + F[0] * lz, o[1] + A[1] * lx + F[1] * lz];
+  const rectOf = (lx0, lx1, lz0, lz1, name) => { const p = T(lx0, lz0), q = T(lx1, lz1); return { name, x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), b0: Math.min(p[1], q[1]), b1: Math.max(p[1], q[1]) }; };
+  const rects = [rectOf(-d.sled, d.Lm + d.wing, 0, D, 'Werkbank')];
+  if (d.back) rects.push(rectOf(d.xs[1].x + 0.44, d.xs[1].x + 0.63, -d.back, 0, 'Tauchsägen-Station'));
+  if (d.out) rects.push(rectOf(0, 0.70, -d.out, 0, 'Auslagetisch'));
+  const all = rects.reduce((m, r) => ({ x0: Math.min(m.x0, r.x0), x1: Math.max(m.x1, r.x1), b0: Math.min(m.b0, r.b0), b1: Math.max(m.b1, r.b1) }), { x0: Infinity, x1: -Infinity, b0: Infinity, b1: -Infinity });
+  return { ...rects[0], all, rects, A, F, o, rot: Math.atan2(A[1], A[0]), L: d.L, d, where, wall };
+}
 function benchCalc() {
   const g = giGeo(), B = benchRect(g); if (!B) return null;
-  const issues = [], C = CFG.ga, s = GI.sink, w = GI.wbx;
-  if (C.wb === 'rueck' ? B.L > B.wall + 1e-9 : B.x1 > B.wall + 0.15 + 1e-9 || B.x0 < 0.15 - 1e-9) issues.push(`zu lang für die Wand (${fmt(B.L, 2)} m)`);
-  if (C.wb === 'technik' && C.sinkX + s.w / 2 > B.x0 && C.sinkX - s.w / 2 < B.x1) issues.push('Ausgussbecken liegt im Bereich der Werkbank');
-  if (C.wb === 'technik' && C.wbxX + w.w / 2 > B.x0 && C.wbxX - w.w / 2 < B.x1) issues.push('Wallbox über der Arbeitsplatte');
-  if (B.x0 < 0.55 && C.wb !== 'rueck') issues.push('reicht in den Bereich der Torführung');
+  const issues = [], C = CFG.ga, s = GI.sink, w = GI.wbx, R = B.all, ov = (r, x0, x1, b0, b1) => r.x0 < x1 - 1e-6 && r.x1 > x0 + 1e-6 && r.b0 < b1 - 1e-6 && r.b1 > b0 + 1e-6;
+  if (C.wb === 'kammer' || C.wb === 'technik') { if (R.x1 > g.Win + 1e-6 || R.x0 < 0.15 - 1e-6) issues.push(`zu lang für die Wand (${fmt(B.L, 2)} m)`); }
+  if (C.wb === 'rueck' && R.b0 < g.b0 - 1e-6) issues.push(`zu lang für die Rückwand (${fmt(B.L, 2)} m)`);
+  if (C.wb === 'frei') {
+    if (R.x0 < -1e-6 || R.x1 > g.Win + 1e-6 || R.b1 > g.bG1 + 1e-6 || R.b0 < g.b0 - 1e-6) issues.push('steht in einer Wand');
+    else if (ov(R, -9, g.xTec, -9, g.bG0)) issues.push('steht im Technikraum');
+  }
+  for (const r of B.rects) {
+    if (ov(r, C.sinkX - s.w / 2, C.sinkX + s.w / 2, g.bG0, g.bG0 + s.d)) { issues.push('stößt an das Ausgussbecken'); break; }
+  }
+  if (C.wb === 'technik' && C.wbxX + w.w / 2 > R.x0 && C.wbxX - w.w / 2 < R.x1) issues.push('Wallbox über der Arbeitsplatte');
+  if (R.x0 < 0.55 && R.b0 < g.bG1 && R.b1 > g.bG0) issues.push('reicht in den Bereich der Torführung');
   return { B, issues };
+}
+// 3D-Modell der Werkbank (lokale Koordinaten wie oben, Gruppe wird in der Garage gedreht und verschoben)
+const WBM = {
+  wood: lam(0xd8b57f), ply: lam(0xcfae7c), top: lam(0xe0c493), fence: lam(0xc39a62), back: lam(0xbfa06f), wheel: lam(0x26292b), steel: lam(0x8d969b),
+  alu: lam(0xb9c0c4), track: lam(0x2f5d8a), mach: lam(0x30393e), teal: lam(0x0b8f99), blade: lam(0xc3c9cc), vac: lam(0x2f6f4e), sep: lam(0x3d464d), red: lam(0xc0502a), hole: lam(0x3a2d20),
+};
+function benchMesh(C = CFG.ga) {
+  const d = benchDims(C), D = WB.D, H = WB.H, grp = new THREE.Group();
+  const B = (sx, sy, sz, x, y, z, m, par = grp) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x + sx / 2, y + sy / 2, z + sz / 2); o.castShadow = true; par.add(o); return o; };
+  const Cy = (r, h, x, y, z, m, ax = 'y', par = grp) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), m); o.position.set(x, y, z); if (ax === 'x') o.rotation.z = Math.PI / 2; if (ax === 'z') o.rotation.x = Math.PI / 2; o.castShadow = true; par.add(o); return o; };
+  const feet = (g, W) => { for (const [x, z] of [[0.04, 0.04], [W - 0.04, 0.04], [0.04, D - 0.04], [W - 0.04, D - 0.04]]) { Cy(0.025, 0.014, x, 0.007, z, WBM.mach, 'y', g); Cy(0.005, 0.111, x, 0.07, z, WBM.steel, 'y', g); }
+    for (const [x, z] of [[0.12, 0.03], [W - 0.12, 0.03], [0.12, D - 0.03], [W - 0.12, D - 0.03]]) { Cy(0.038, 0.028, x, 0.062, z, WBM.wheel, 'x', g); B(0.05, 0.025, 0.05, x - 0.025, 0.1, z - 0.025, WBM.steel, g); }
+    B(0.04, 0.014, 0.09, 0.10, 0.088, D - 0.02, WBM.red, g); };
+  const carcass = (g, W, shelfY) => {
+    B(W, 0.018, D, 0, 0.125, 0, WBM.ply, g);
+    for (const x of [0, W - 0.058]) for (const z of [0, D - 0.058]) B(0.058, 0.736, 0.058, x, 0.143, z, WBM.wood, g);
+    for (const z of [0, D - 0.058]) B(W - 0.116, 0.058, 0.058, 0.058, 0.821, z, WBM.wood, g);
+    for (const x of [0, W - 0.058]) for (const y of [0.143, 0.821]) B(0.058, 0.058, D - 0.116, x, y, 0.058, WBM.wood, g);
+    B(W - 0.116, 0.678, 0.012, 0.058, 0.143, 0, WBM.back, g);
+    if (shelfY) B(W, 0.018, 0.526, 0, shelfY - 0.018, 0.087, WBM.ply, g);
+    feet(g, W);
+  };
+  const clamps = (g, W) => { for (const y of [H - 0.12, 0.205]) B(0.03, 0.03, 0.014, W - 0.03, y, D, WBM.steel, g); };
+  for (const m of d.xs) {
+    const g = new THREE.Group(); g.position.x = m.x; grp.add(g); const W = m.w;
+    if (m.n === 'TKS') {
+      carcass(g, W); clamps(g, W);
+      B(0.70, 0.018, 0.526, 0, 0.552, 0.087, WBM.ply, g);
+      B(0.56, 0.318, 0.48, 0.07, 0.57, 0.11, WBM.teal, g); B(0.60, 0.012, 0.52, 0.05, 0.888, 0.09, WBM.steel, g);
+      Cy(0.095, 0.003, 0.29, 0.86, 0.35, WBM.blade, 'x', g); B(0.03, 0.05, 0.52, 0.47, 0.90, 0.09, WBM.mach, g);
+      if (d.out) { B(0.70, 0.021, 0.40, 0, 0.879, -0.40, WBM.top, g); for (const x of [0.06, 0.62]) B(0.02, 0.02, 0.38, x, 0.859, -0.39, WBM.steel, g); }
+      if (d.sled) { // Schiebeschlitten links an der TKS
+        for (const x of [-0.385, -0.07]) B(0.058, 0.058, 0.70, x, 0.801, 0, WBM.wood, g);
+        for (const x of [-0.365, -0.05]) B(0.02, 0.02, 0.70, x, 0.859, 0, WBM.steel, g);
+        for (const z of [0, 0.642]) B(0.405, 0.058, 0.058, -0.405, 0.743, z, WBM.wood, g);
+        const sz = C.wbSled || 0; B(0.45, 0.021, 0.60, -0.405, 0.879, 0.05 + sz, WBM.top, g);
+        for (const x of [-0.315, -0.075]) B(0.019, 0.011, 0.60, x, 0.889, 0.05 + sz, WBM.track, g);
+        B(1.0, 0.04, 0.04, -0.97, 0.90, 0.61 + sz, WBM.alu, g); B(0.05, 0.06, 0.07, -0.60, 0.90, 0.58 + sz, WBM.red, g);
+        B(0.058, 0.786, 0.058, -0.385, 0.015, 0.321, WBM.wood, g); Cy(0.025, 0.014, -0.356, 0.007, 0.35, WBM.mach, 'y', g);
+      }
+    } else if (m.n === 'MFT') {
+      carcass(g, W, 0.45); clamps(g, W);
+      B(0.80, 0.021, 0.70, 0, 0.879, 0, WBM.top, g);
+      for (let x = 0.064; x < 0.78; x += 0.096) for (let z = 0.062; z < 0.68; z += 0.096) Cy(0.01, 0.002, x, 0.9005, z, WBM.hole, 'y', g);
+      B(0.415, 0.05, 0.042, 0, 0.90, 0.09, WBM.fence, g);
+      if (d.back) { // Tauchsägen-Station hinten, Schiene hochgeklappt
+        for (const x of [0.47, 0.589]) B(0.021, 0.282, 0.15, x, 0.605, -0.15, WBM.ply, g);
+        const rg = new THREE.Group(); rg.position.set(0.445, 0.859, -0.12); rg.rotation.x = -1.25; g.add(rg);
+        B(0.19, 0.008, 1.0, 0, 0.06, 0, WBM.alu, rg); B(0.20, 0.17, 0.30, 0.17 - 0.1, 0.068, 0.42, WBM.teal, rg);
+      }
+    } else if (m.n === 'KS') {
+      B(W, 0.018, D, 0, 0.125, 0, WBM.ply, g);
+      for (const x of [0, W - 0.021]) B(0.021, 0.757, D, x, 0.143, 0, WBM.ply, g);
+      B(W - 0.042, 0.073, 0.018, 0.021, 0.143, 0, WBM.back, g); B(W - 0.042, 0.058, 0.058, 0.021, 0.143, D - 0.058, WBM.wood, g);
+      feet(g, W); clamps(g, W);
+      const px = W / 2, py = 0.779, pz = D / 2;
+      B(0.708, 0.042, 0.69, px - 0.354, py - 0.021, pz - 0.345, WBM.ply, g); B(0.708, 0.021, 0.69, px - 0.354, py - 0.121, pz - 0.345, WBM.top, g);
+      Cy(0.01, 0.82, px, py, pz, WBM.steel, 'x', g);
+      B(0.42, 0.085, 0.42, px - 0.21, py + 0.021, pz - 0.21, WBM.mach, g); Cy(0.157, 0.015, px, py + 0.113, pz, WBM.steel, 'y', g);
+      B(0.07, 0.23, 0.07, px - 0.035, py + 0.12, pz - 0.30, WBM.mach, g); B(0.392, 0.11, 0.16, px - 0.196, py + 0.331, pz - 0.26, WBM.teal, g);
+      Cy(0.105, 0.003, px, py + 0.211, pz - 0.03, WBM.blade, 'x', g);
+    } else if (m.n === 'VAC') {
+      carcass(g, W); clamps(g, W);
+      B(0.90, 0.021, 0.70, 0, 0.879, 0, WBM.top, g);
+      B(0.33, 0.38, 0.43, 0.078, 0.143, 0.25, WBM.sep, g); B(0.377, 0.357, 0.50, 0.445, 0.143, 0.18, WBM.vac, g); B(0.357, 0.153, 0.48, 0.455, 0.50, 0.19, WBM.vac, g);
+      B(0.30, 0.042, 0.24, 0.60, 0.90, 0.46, WBM.ply, g); B(0.18, 0.08, 0.19, 0.66, 0.942, 0.50, WBM.track, g); B(0.20, 0.095, 0.03, 0.65, 0.94, 0.69, WBM.track, g);
+      B(0.36, 0.11, 0.063, 0.27, 0.711, 0.637, WBM.sep, g);
+    } else {
+      carcass(g, W, 0.40);
+      B(0.125, 0.021, D, 0, 0.879, 0, WBM.top, g); B(0.125, 0.021, D, 0.525, 0.879, 0, WBM.top, g);
+      B(0.40, 0.021, 0.19, 0.125, 0.879, 0, WBM.top, g); B(0.40, 0.021, 0.11, 0.125, 0.879, 0.59, WBM.top, g);
+      B(0.398, 0.021, 0.398, 0.126, 0.879, 0.191, WBM.alu, g); for (const x of [0.07, 0.561]) B(0.019, 0.011, D, x, 0.889, 0, WBM.track, g);
+      Cy(0.075, 0.25, 0.325, 0.749, 0.39, WBM.teal, 'y', g);
+      B(0.65, 0.021, 0.11, 0, 0.90, 0.17, WBM.ply, g); for (const x of [0, 0.365]) B(0.285, 0.12, 0.021, x, 0.921, 0.259, WBM.ply, g);
+      B(0.09, 0.12, 0.06, 0.50, 0.679, 0.70, WBM.red, g);
+      B(0.12, 0.021, D, 0.65, 0.879, 0, WBM.top, g); B(0.058, 0.058, D, 0.65, 0.821, 0, WBM.wood, g);
+      if (C.wbWing) { B(0.50, 0.021, 0.60, 0.77, 0.879, 0.05, WBM.top, g); B(0.058, 0.058, 0.60, 1.212, 0.821, 0.05, WBM.wood, g);
+        for (const x of [0.65, 1.092]) B(0.058, 0.806, 0.058, x, 0.015, 0.611, WBM.wood, g); B(0.50, 0.04, 0.04, 0.65, 0.12, 0.62, WBM.wood, g); }
+      else B(0.021, 0.50, 0.60, 0.77, 0.379, 0.05, WBM.top, g);
+    }
+  }
+  return grp;
+}
+// ---------- Hubboden über dem Auto (nur mit Rolltor) ----------
+// Plattform aus Kantholzrahmen und OSB, an Stahlseilen über Umlenkrollen an den Sparren, Kurbelwinde mit Lastdruckbremse an der Technikwand hinten.
+// Oben hängt sie über der offenen Heckklappe; zum Beladen fährt sie auf Ladehöhe herunter, dann muss das Auto draußen sein.
+const LIFT = {
+  eins: { n: 1, short: 'A: ein Hubboden', name: 'Version A: ein großer Hubboden mit einer Kurbel', ropes: 6, kgm2: 14, load: 250,
+    winch: 'eine Kurbelwinde ca. 900 kg, alle 6 Seile auf einer Welle (Boden bleibt waagrecht)',
+    pro: 'größte zusammenhängende Fläche, eine Kurbel', con: 'schwer (Rahmen muss steif sein), immer alles auf einmal unten' },
+  drei: { n: 3, short: 'B: drei Hubböden', name: 'Version B: drei schmale Hubböden, jeder mit eigener Kurbel', ropes: 4, kgm2: 12, load: 100,
+    winch: 'je eine kleine Kurbelwinde ca. 300 kg, je 4 Seile auf einer Welle',
+    pro: 'leicht, günstige Standardwinden, nur der gebrauchte Boden kommt herunter', con: 'drei Kurbeln, Spalt zwischen den Böden' },
+};
+const LIFT_LOW = 1.00, LIFT_LOW_WB = 1.45, LIFT_T = 0.12, LIFT_GAP = 0.06;   // Ladehöhe Unterkante, Bauhöhe Rahmen + Platte, Spalt zwischen den Böden
+function liftCalc(typ = CFG.ga.lift, any = false) {
+  const C = CFG.ga, V = LIFT[typ]; if (!V || (!any && C.tor !== 'roll')) return null;
+  const g = giGeo(), x0 = rollD(C.torH) + 0.15, x1 = g.Win - 0.15, b0 = g.bG0 + 0.20, b1 = g.bG1 - 0.20, n = V.n;
+  const w = (b1 - b0 - (n - 1) * LIFT_GAP) / n, wSum = n * w, pf = [], Bn = benchRect(g);
+  for (let i = 0; i < n; i++) {
+    const pb0 = b0 + i * (w + LIFT_GAP), down = (n === 1 || Number(C.liftSel) === i + 1) && typ === C.lift ? C.liftDown : 0;
+    const under = Bn && Bn.rects.some(r => r.x0 < x1 && r.x1 > x0 && r.b0 < pb0 + w && r.b1 > pb0), low = under ? LIFT_LOW_WB : LIFT_LOW;   // über der Werkbank (Kappsäge bis 1,34 m) nicht tiefer
+    pf.push({ i, x0, x1, b0: pb0, b1: pb0 + w, z: C.liftUp + (low - C.liftUp) * down, down, low, under, area: (x1 - x0) * w });
+  }
+  const top = C.liftUp + LIFT_T; let vol = 0, a1 = 0, hmax = 0, hEdge = Infinity;
+  for (let x = x0; x < x1 - 1e-9; x += 0.05) { const h = Math.max(0, g.ceilF(g.a(x + 0.025)) - 0.06 - top); hEdge = Math.min(hEdge, h); hmax = Math.max(hmax, h); vol += h * 0.05 * wSum; if (h >= 1) a1 += 0.05 * wSum; }
+  const lowered = pf.some(p => p.down > 0.02), issues = [];
+  if (lowered && C.car && !DRIVE.mode) issues.push('abgesenkt nur ohne Auto');
+  return { typ, V, g, pf, x0, x1, b0, b1, w, area: pf.reduce((s, p) => s + p.area, 0), vol, a1, hmax, hEdge, hFirst: GI.firstUK - top,
+    self: Math.round(pf[0].area * V.kgm2 / 5) * 5, stroke: C.liftUp - LIFT_LOW, heck: C.liftUp - GI.heckH, issues, lowered };
+}
+function buildLift(h, gi, lbl) {
+  const L = liftCalc(); if (!L) return; const X = x => gi.a(x), r = 0.006;
+  L.pf.forEach((p, i) => {
+    const z = p.z, bad = L.issues.length && p.down > 0.02;
+    for (const b of [p.b0, p.b1 - 0.06]) h.add(bx(X(p.x1), X(p.x0), b, b + 0.06, z, z + 0.10, GIM.timber));        // Rahmen längs
+    for (const x of [p.x0, (p.x0 + p.x1) / 2, p.x1 - 0.06]) h.add(bx(X(x + 0.06), X(x), p.b0, p.b1, z, z + 0.10, GIM.timber));
+    h.add(bx(X(p.x1), X(p.x0), p.b0, p.b1, z + 0.10, z + LIFT_T, bad ? GIM.bad : GIM.loft));                  // OSB
+    const xs = L.V.ropes === 6 ? [p.x0 + 0.08, (p.x0 + p.x1) / 2, p.x1 - 0.08] : [p.x0 + 0.08, p.x1 - 0.08];
+    for (const x of xs) for (const b of [p.b0 + 0.06, p.b1 - 0.06]) {
+      const zc = gi.ceilF(gi.a(x)) - 0.03;
+      h.add(bx(X(x) - r, X(x) + r, b - r, b + r, z + LIFT_T, zc - 0.08, GIM.steel));                            // Seil
+      h.add(bx(X(x) - 0.05, X(x) + 0.05, b - 0.025, b + 0.025, zc - 0.10, zc, GIM.steel));                       // Umlenkrolle
+    }
+    const xw = gi.Win - 0.12, zw = gi.ceilF(gi.a(xw)) - 0.12;                                                     // Welle an der Rückwand
+    h.add(bx(X(xw) - 0.025, X(xw) + 0.025, p.b0 + 0.06, p.b1 - 0.06, zw - 0.05, zw, GIM.steel));
+    // Kurbelwinde an der Technikwand, hinten neben dem Heck
+    const xk = gi.Win - 0.30 - i * 0.32, zk = 1.15;
+    h.add(bx(X(xk + 0.09), X(xk - 0.09), gi.bG0, gi.bG0 + 0.15, zk - 0.12, zk + 0.12, GIM.winch));
+    h.add(bx(X(xk + 0.02), X(xk - 0.02), gi.bG0 + 0.15, gi.bG0 + 0.20, zk - 0.02, zk + 0.02, GIM.steel));
+    h.add(bx(X(xk + 0.02), X(xk - 0.02), gi.bG0 + 0.18, gi.bG0 + 0.21, zk - 0.18, zk + 0.02, GIM.steel));      // Kurbelarm
+    h.add(bx(X(xk) - r, X(xk) + r, gi.bG0 + 0.07 - r, gi.bG0 + 0.07 + r, zk + 0.12, gi.ceilF(gi.a(xk)) - 0.05, GIM.steel));
+    if (L.pf.length === 1 || p.down > 0.02 || (i === 1 && !L.lowered)) lbl(L.pf.length > 1 ? (p.down > 0.02 ? `Hubboden ${i + 1} (${fmt(p.area, 1)} m²)` : `3 Hubböden je ${fmt(p.area, 1)} m²`) : `Hubboden ${fmt(p.area, 1)} m²`, X((p.x0 + p.x1) / 2), z + LIFT_T + 0.35, (p.b0 + p.b1) / 2, 0.22);
+  });
+  lbl(L.pf.length > 1 ? 'Kurbeln' : 'Kurbel', X(gi.Win - 0.45), 1.55, gi.bG0 + 0.25, 0.2);
 }
 // ---------- Garage zeichnen ----------
 const GIM = {
   gips: lam(0xe8e5de), osb: lam(0xcaa46b), timber: lam(0xd9b98a), floor: lam(0xb9b6ae), leaf: lam(0xd3d6d8), steel: lam(0x7d8389),
   env: lam(0xd9534f, { transparent: true, opacity: 0.16, depthWrite: false }), ghost: lam(0x9aa3ab, { transparent: true, opacity: 0.22, depthWrite: false }),
   loft: lam(0xb98a55, { transparent: true, opacity: 0.55 }), bench: lam(0xb08a5a), top: lam(0x8a6a44), sink: lam(0xf4f4f2), wbx: lam(0xf2f2f2),
-  bad: lam(0xd9534f, { transparent: true, opacity: 0.45, depthWrite: false }), car: lam(0x3b4249),
+  bad: lam(0xd9534f, { transparent: true, opacity: 0.45, depthWrite: false }), car: lam(0x3b4249), winch: lam(0x2f5f8a),
 };
 let GA_CUT = null; // Teile, die in den Garagen-Ansichten ausgeblendet werden
 function profA(pts, b0, b1, mat) { // Profil in der a-h-Ebene (lokal u = −a), über b extrudiert
@@ -1851,11 +2023,14 @@ function buildGarage(g) {
   { const l1 = label('Kammerl 1', { size: 0.26 }), l2 = label('Kammerl 2', { size: 0.26 }); l1.position.copy(W(-(aP1 + gi.aH) / 2, 2.0, (gi.bK0 + gi.bK1) / 2)); l2.position.copy(W(-(gi.aS + aP0) / 2, 2.0, (gi.bK0 + gi.bK1) / 2)); cut.kam.add(l1, l2); }
   buildGate(h, gi);
   // Lagerboden über dem Auto (zwischen Technik- und Kammerlwand)
-  if (C.loft) { const gc = gateCalc(C.tor); if (gc.depth > 0.3) { h.add(bx(gi.aS, gi.a(gc.x0), gi.bG0, gi.bG1, C.loftZ, C.loftZ + GI.loftT, GIM.loft)); lbl(`Lagerboden ${fmt(gc.area, 1)} m²`, gi.a((gc.x0 + gi.Win) / 2), C.loftZ + 0.45, gi.bc, 0.24); } }
-  // Werkbank
-  const Bn = benchRect(gi); if (Bn) { const bc2 = benchCalc(), mat = bc2.issues.length ? GIM.bad : GIM.bench;
-    h.add(bx(gi.a(Bn.x1), gi.a(Bn.x0), Bn.b0, Bn.b1, 0.05, GI.wbH - 0.04, mat)); h.add(bx(gi.a(Bn.x1), gi.a(Bn.x0), Bn.b0, Bn.b1, GI.wbH - 0.04, GI.wbH, GIM.top));
-    lbl(`Werkbank ${fmt(Bn.L, 2)} m`, gi.a((Bn.x0 + Bn.x1) / 2), 1.25, (Bn.b0 + Bn.b1) / 2); }
+  if (liftCalc()) buildLift(h, gi, lbl);
+  else if (C.loft) { const gc = gateCalc(C.tor); if (gc.depth > 0.3) { h.add(bx(gi.aS, gi.a(gc.x0), gi.bG0, gi.bG1, C.loftZ, C.loftZ + GI.loftT, GIM.loft)); lbl(`Lagerboden ${fmt(gc.area, 1)} m²`, gi.a((gc.x0 + gi.Win) / 2), C.loftZ + 0.45, gi.bc, 0.24); } }
+  // Werkbank (Module einzeln gebaut), ziehbar
+  GA_BENCH = null;
+  const Bn = benchRect(gi); if (Bn) { const bc2 = benchCalc(), m = benchMesh();
+    m.position.set(Bn.o[0] - gi.aH, 0, -Bn.o[1]); m.rotation.y = Bn.rot; m.traverse(o => { o.userData.bench = true; }); h.add(m); GA_BENCH = m;
+    if (bc2.issues.length) for (const r of Bn.rects) h.add(bx(gi.a(r.x1), gi.a(r.x0), r.b0, r.b1, 0.02, 0.95, GIM.bad, false));
+    lbl(`Werkbank ${fmt(Bn.L, 2)} m`, gi.a((Bn.x0 + Bn.x1) / 2), 1.35, (Bn.b0 + Bn.b1) / 2); }
   // Tesla Model Y (nicht während eines Fahrwegs)
   if (C.car && !DRIVE.mode) buildGaCar(h, gi);
   const ln = label('Garage', { size: 0.4 }); ln.position.copy(W(-Wd / 2, G.ridge + 0.7, L / 2)); cut.roof.add(ln);
@@ -2059,7 +2234,7 @@ function buildSpCars(g) {
 }
 // ---------- Fahrweg in die Garage: Tesla Model Y Standard (Werte aus dem Gedächtnis, bitte prüfen) ----------
 // Länge 4,79 m, Breite 1,98 m ohne / 2,13 m mit Spiegeln, Höhe 1,62 m, Radstand 2,89 m, Spur ca. 1,64 m, Wendekreis 12,1 m.
-const MY = { L: 4.79, B: 1.98, Bm: 2.13, H: 1.62, wb: 2.89, ro: 0.97, fo: 0.93, track: 1.64, turn: 12.1 };
+const MY = { L: 4.79, B: 1.92, Bm: 2.129, H: 1.624, wb: 2.89, ro: 0.97, fo: 0.93, track: 1.64, turn: 12.1 };
 MY.Rmin = Math.sqrt((MY.turn / 2) ** 2 - MY.wb ** 2) - MY.track / 2;   // kleinster Radius der Hinterachsmitte (≈ 4,5 m)
 const DRIVE = { mode: '', path: null, info: null, t: 0, play: false, last: 0, grp: new THREE.Group() };
 vpGrp.parent.add(DRIVE.grp);
@@ -2077,7 +2252,7 @@ function driveObstacles() {
     const gc = gateCalc(CFG.ga.tor), g0 = gc.behind ? gc.gb[0] + T.side : gc.gb[0], g1 = gc.behind ? gc.gb[1] - T.side : gc.gb[1];
     poly('Torpfosten', [P(gi.aH - 0.12, gi.bG0), P(G.W, gi.bG0), P(G.W, g0), P(gi.aH - 0.12, g0)], true);
     poly('Torpfosten', [P(gi.aH - 0.12, g1), P(G.W, g1), P(G.W, gi.bG1), P(gi.aH - 0.12, gi.bG1)], true);
-    const B = benchRect(gi); if (B) poly('Werkbank', [P(A(B.x0), B.b0), P(A(B.x1), B.b0), P(A(B.x1), B.b1), P(A(B.x0), B.b1)], true);
+    const B = benchRect(gi); if (B) for (const r of B.rects) poly('Werkbank', [P(A(r.x0), r.b0), P(A(r.x1), r.b0), P(A(r.x1), r.b1), P(A(r.x0), r.b1)], true);
     const sk = GI.sink, sx = CFG.ga.sinkX; poly('Ausgussbecken', [P(A(sx - sk.w / 2), gi.bG0), P(A(sx + sk.w / 2), gi.bG0), P(A(sx + sk.w / 2), gi.bG0 + sk.d), P(A(sx - sk.w / 2), gi.bG0 + sk.d)], true); }
   { const W0 = WP_LOC; poly('Wärmepumpe', [P(G.W + W0.a0, W0.b0), P(G.W + W0.a1, W0.b0), P(G.W + W0.a1, W0.b1), P(G.W + W0.a0, W0.b1)], true); }
   poly('Kiesbett Wärmepumpe', kiesWP(), false);
@@ -2668,7 +2843,7 @@ function viewPose(id) {
   if (id === 'carport') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 11 + c[0] * 7, 5.5, m.v + e[1] * 11 + c[1] * 7), tgt: W(m.u - e[0] * 1.5, 1.8, m.v - e[1] * 1.5), fov: 50 }; }
   if (id === 'garage') return { pos: W(-14.5, 13, 31), tgt: W(-6.5, 0, 20.5), fov: 50 };
   if (GA_VIEWS.includes(id)) { const F = garFrame(), gi = giGeo(), Q = (x, b) => F.P(gi.a(x), b);
-    if (id === 'gaIn') { const p = Q(gi.Win - 0.15, gi.bG1 - 0.15), t = Q(0.3, gi.bG0 + 0.5); return { pos: W(p[0], 1.85, p[1]), tgt: W(t[0], 0.9, t[1]), fov: 84 }; }
+    if (id === 'gaIn') { const p = Q(-0.35, (gi.bG0 + gi.bG1) / 2), t = Q(gi.Win, (gi.bG0 + gi.bG1) / 2); return { pos: W(p[0], 2.2, p[1]), tgt: W(t[0], 0.7, t[1]), fov: 80 }; }
     if (id === 'gaPlan') { const c = F.P(F.G.W / 2, F.G.L / 2); return { pos: W(c[0], 26, c[1] - 0.05), tgt: W(c[0], 0, c[1]), fov: 22 }; }
     const p = Q(gi.Win / 2, F.G.L + 3.2), t = Q(gi.Win / 2, gi.bG0); return { pos: W(p[0], 1.9, p[1]), tgt: W(t[0], 1.7, t[1]), fov: 62 }; }
   if (id === 'park') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 7.5 + c[0] * 2.5, 6.5, m.v + e[1] * 7.5 + c[1] * 2.5), tgt: W(m.u - c[0] * 0.3, 0.6, m.v - e[1] * 0.3), fov: 50 }; }
@@ -2723,6 +2898,8 @@ function pick(e) {
   const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
 }
+// Gartenpunkt (aus groundAt) → Garage innen: x ab Innenkante Hofwand, b ab Außenkante Hausgiebel
+function gaLocal(gp) { const F = garFrame(), g = giGeo(), du = gp.x - F.O[0], dv = -gp.z - F.O[1]; return [g.aH - (du * F.c[0] + dv * F.c[1]), du * F.e[0] + dv * F.e[1]]; }
 function groundAt() { // Treffer auf dem Gelände, sonst auf der Ebene h = 0; Ergebnis in Gartenkoordinaten
   const hit = ground ? ray.intersectObject(ground, false)[0] : null; if (hit) return toLocal(hit.point);
   gPlane.constant = -root.position.y;
@@ -2732,6 +2909,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!active()) return;
   down = { x: e.clientX, y: e.clientY };
   pick(e);
+  if (GA_BENCH && ST.view.startsWith('ga') && ray.intersectObject(GA_BENCH, true).length) {
+    const g = giGeo(), B = benchRect(g), gp = groundAt(); if (!B || !gp) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (CFG.ga.wb !== 'frei') { const c = [(B.x0 + B.x1) / 2, (B.b0 + B.b1) / 2], deg = { kammer: '0', technik: '180', rueck: '270' }[CFG.ga.wb];
+      const d0 = benchDims(); Object.assign(CFG.ga, { wb: 'frei', wbRot: deg, wbX: c[0], wbB: c[1] }); renderGaFields(); }
+    const q = gaLocal(gp); drag = { bench: true, off: [CFG.ga.wbX - q[0], CFG.ga.wbB - q[1]], moved: false, t: 0 };
+    canvas.setPointerCapture(e.pointerId); return;
+  }
   const hits = ray.intersectObjects(plantGrp.children, true).filter(h => h.object.type !== 'Sprite');
   if (!hits.length) return;
   let o = hits[0].object; while (o && !o.userData.pid) o = o.parent;
@@ -2746,6 +2931,10 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   pick(e); const gp = groundAt(); if (!gp) return;
+  if (drag.bench) { const q = gaLocal(gp), C = CFG.ga, nx = Math.round((q[0] + drag.off[0]) * 20) / 20, nb = Math.round((q[1] + drag.off[1]) * 20) / 20;
+    if (Math.abs(nx - C.wbX) < 1e-6 && Math.abs(nb - C.wbB) < 1e-6) return;
+    C.wbX = Math.max(0.3, Math.min(5.4, nx)); C.wbB = Math.max(0.3, Math.min(6.0, nb)); drag.moved = true;
+    const now = performance.now(); if (now - drag.t > 90) { drag.t = now; buildVorplatz(); req(); } return; }
   const nu = Math.round((gp.x + drag.off[0]) * 20) / 20, nv = Math.round((-gp.z + drag.off[1]) * 20) / 20;
   if (Math.abs(nu - drag.p.u) < 1e-6 && Math.abs(nv - drag.p.v) < 1e-6) return;
   drag.p.u = Math.max(-19, Math.min(14, nu)); drag.p.v = Math.max(-11, Math.min(30, nv)); drag.moved = true;
@@ -2755,6 +2944,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 const endDrag = (e) => {
   if (!active()) { drag = null; down = null; return; }
+  if (drag && drag.bench) { const moved = drag.moved; drag = null; if (moved) { renderGaFields(); gaChanged(); } return; }
   if (drag) {
     const moved = drag.moved; drag = null;
     if (moved) { rebuildPlants(); afterEdit(true); updateEditorPos(); renderVPList(); }
@@ -3278,11 +3468,18 @@ $('vpSp').innerHTML = Object.entries(SPECIES).map(([k, sp]) => `<option value="$
 $('vpAdd').onclick = () => { const n = ST.plants.filter(isVP).length, p = mk($('vpSp').value, -15.9, 12.2 + (n % 4) * 1.2); ST.plants.push(p); ST.sel = p.id; rebuildPlants(); afterEdit(); toast('Pflanze ' + ST.plants.length + ' eingefügt. In der Draufsicht Hof verschieben.'); };
 // ---------- Tab Garage ----------
 const GA_F = {
+  gaLiftF: [['lift', 'Hubboden', 's', [['aus', 'keiner (fester Lagerboden)'], ['eins', 'Version A: ein Hubboden'], ['drei', 'Version B: drei Hubböden']]],
+    ['liftSel', 'Welcher Boden fährt (Version B)', 's', [['1', '1 (Technikseite)'], ['2', '2 (Mitte)'], ['3', '3 (Kammerlseite)']]],
+    ['liftDown', 'Absenken: oben … ganz unten', 'r', 0.05, 0, 1], ['liftUp', 'Unterkante oben (m)', 'n', 0.05, 2.0, 2.6]],
   gaTorF: [['torH', 'Lichte Torhöhe (m, Öffnung 2,37)', 'n', 0.01, 1.9, 2.37], ['loft', 'Lagerboden über dem Auto', 'c'], ['loftZ', 'Lagerboden Unterkante (m)', 'n', 0.05, 1.9, 2.8]],
   gaCarF: [['car', 'Auto zeigen', 'c'], ['carRev', 'Einparken', 's', [[true, 'rückwärts, Front zum Tor'], [false, 'vorwärts, Front zur Rückwand']]], ['carGap', 'Abstand zur Rückwand (m)', 'n', 0.05, 0, 1.2],
     ['carOff', 'Seitlich aus der Tormitte (m, + = Richtung Kammerl)', 'n', 0.05, -0.9, 0.9], ['doors', 'Türen so weit wie möglich öffnen', 'c'], ['heck', 'Heckklappe offen', 'c']],
-  gaWbF: [['wb', 'Werkbank', 's', [['kammer', 'an der Kammerlwand'], ['technik', 'an der Technikwand'], ['rueck', 'an der Rückwand'], ['aus', 'keine']]], ['wbEnd', 'Lage an der Wand', 's', [['hinten', 'zur Rückwand'], ['vorne', 'zum Tor']]],
-    ['wbSlide', 'mit Schiebetisch (4,22 m)', 'c'], ['sinkX', 'Ausguss: Mitte ab Innenkante Hofwand (m)', 'n', 0.05, 0.3, 3.5, 'g'], ['wbxX', 'Wallbox: Mitte ab Innenkante Hofwand (m)', 'n', 0.05, 0.2, 3.6]],
+  gaWbF: [['wb', 'Werkbank', 's', [['kammer', 'an der Kammerlwand'], ['technik', 'an der Technikwand'], ['rueck', 'an der Rückwand'], ['frei', 'frei (in der Ansicht ziehen)'], ['aus', 'keine']]],
+    ['wbEnd', 'Lage an der Wand', 's', [['hinten', 'zur Rückwand'], ['vorne', 'zum Tor']]], ['wbRot', 'Drehung (frei)', 's', [['0', 'längs, vorn zum Technikraum'], ['180', 'längs, vorn zum Kammerl'], ['270', 'quer, vorn zum Tor'], ['90', 'quer, vorn zur Rückwand']]],
+    ['wbX', 'Mitte ab Hofwand (m, frei)', 'n', 0.05, 0.3, 5.4], ['wbB', 'Mitte ab Hausgiebel (m, frei)', 'n', 0.05, 0.3, 6.0],
+    ['wbSlide', 'Schiebeschlitten an der Tischkreissäge (+0,41 m)', 'c'], ['wbSled', 'Schlitten vor/zurück (m)', 'r', 0.01, -0.32, 0.32], ['wbWing', 'Klappflügel am Frästisch aus (+0,62 m statt 0,14)', 'c'],
+    ['wbSplit', 'Module einzeln, je 0,40 m Abstand', 'c'], ['wbRail', 'Tauchsägen-Station hinten (+0,15 m Tiefe)', 'c'], ['wbOut', 'Auslagetisch hinter der Säge (+0,40 m, nur frei)', 'c'],
+    ['sinkX', 'Ausguss: Mitte ab Innenkante Hofwand (m)', 'n', 0.01, 0.3, 3.5], ['wbxX', 'Wallbox: Mitte ab Innenkante Hofwand (m)', 'n', 0.01, 0.2, 3.6]],
 };
 function gaChanged() { buildVorplatz(); renderGa(); save(); }
 function renderGaFields() {
@@ -3290,18 +3487,21 @@ function renderGaFields() {
     $(id).innerHTML = defs.map(([k, l, t, a, b, c, src]) => {
       const fid = 'ga-' + k, tag = src ? ` <span class="src ${src}">${SRC[src]}</span>` : '';
       if (t === 'c') return `<div class="field"><label class="small"><input type="checkbox" id="${fid}" style="accent-color:var(--accent)"${CFG.ga[k] ? ' checked' : ''}> ${l}</label></div>`;
+      if (t === 'r') return `<div class="field"><label class="glbl" for="${fid}">${l}</label><input type="range" id="${fid}" step="${a}" min="${b}" max="${c}" value="${CFG.ga[k]}" style="width:100%;accent-color:var(--accent)"></div>`;
       if (t === 's') return `<div class="field"><label class="glbl" for="${fid}">${l}</label><select id="${fid}">${a.map(([v, n]) => `<option value="${v}"${String(CFG.ga[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
       return `<div class="field"><label class="glbl" for="${fid}">${l}${tag}</label><input type="number" id="${fid}" step="${a}" min="${b}" max="${c}" value="${CFG.ga[k].toFixed(2)}"></div>`;
     }).join('');
-    for (const [k, , t, , b, c] of defs) $('ga-' + k).onchange = (e) => {
+    for (const [k, , t, , b, c] of defs) $('ga-' + k).onchange = $('ga-' + k).oninput = (e) => { if (e.type === 'input' && t !== 'r') return;
+      if (t === 'r') { CFG.ga[k] = parseFloat(e.target.value); const now = performance.now(); if (e.type === 'input' && now - (renderGaFields.t || 0) < 90) { clearTimeout(renderGaFields.h); renderGaFields.h = setTimeout(gaChanged, 100); return; } renderGaFields.t = now; gaChanged(); return; }
       if (t === 'c') CFG.ga[k] = e.target.checked;
       else if (t === 's') CFG.ga[k] = typeof CFG.ga[k] === 'boolean' ? e.target.value === 'true' : e.target.value;
       else { const x = parseFloat(e.target.value); if (isFinite(x)) CFG.ga[k] = Math.max(b, Math.min(c, x)); e.target.value = CFG.ga[k].toFixed(2); }
+      if (k === 'lift') { if (CFG.ga.lift !== 'aus') CFG.ga.tor = 'roll'; CFG.ga.liftDown = 0; renderGaFields(); }
       gaChanged();
     };
   }
   $('gaTor').innerHTML = Object.entries(TORE).map(([k, t]) => `<button data-t="${k}" aria-pressed="${CFG.ga.tor === k}">${t.short}</button>`).join('');
-  $('gaTor').querySelectorAll('button').forEach(b => b.onclick = () => { CFG.ga.tor = b.dataset.t; $('gaTor').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); gaChanged(); });
+  $('gaTor').querySelectorAll('button').forEach(b => b.onclick = () => { CFG.ga.tor = b.dataset.t; if (CFG.ga.tor !== 'roll' && CFG.ga.lift !== 'aus') { CFG.ga.lift = 'aus'; CFG.ga.liftDown = 0; renderGaFields(); } $('gaTor').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); gaChanged(); });
 }
 function renderGa() {
   const f2 = x => fmt(x, 2), pill = (ok, t) => `<span class="pill ${ok}">${t}</span>`, C = CFG.ga, gi = giGeo();
@@ -3322,10 +3522,29 @@ function renderGa() {
     C.tor === 'dach' ? 'Das Blatt läuft unter den Sparren hoch. Darunter bleibt Platz für einen Lagerboden, oben ist es aber flacher. Antrieb als Wellenantrieb seitlich (Annahme), keine Deckenschiene.' :
     'Nur der Wickel über der Öffnung (Ø ca. ' + f2(rollD(C.torH)) + ' m) und die Seitenführungen. Die Decke bleibt frei für einen Lagerboden fast über die ganze Tiefe.' + (g0.sturzOk ? '' : ' Der Sturz reicht nach dieser Schätzung nicht: kleinere Lamelle laut Hersteller, etwas niedrigeres Tor oder Montage außen vor der Öffnung.')) +
     ` Neben der Öffnung stehen innen je ${Math.round(GI.post * 100)} cm Pfosten. ` + (g0.behind ? 'Das reicht für Zarge und Führungen, das Tor sitzt hinter der Öffnung und die volle Breite bleibt frei.' : 'Das reicht nicht, das Tor muss in die Öffnung.');
+  // Hubboden: beide Versionen im Vergleich
+  { const LL = ['eins', 'drei'].map(t => liftCalc(t, true)), lrow = (l, f) => `<tr><td>${l}</td>${LL.map(r => `<td class="n">${f(r)}</td>`).join('')}</tr>`;
+    $('gaLiftTab').innerHTML = `<tr><th></th>${LL.map(r => `<th${r.typ === C.lift ? ' style="text-decoration:underline"' : ''}>${r.V.short}</th>`).join('')}</tr>` +
+      lrow('Böden', r => `${r.V.n} × ${f2(r.x1 - r.x0)} × ${f2(r.w)} m`) +
+      lrow('Fläche', r => `${fmt(r.area, 1)} m²`) +
+      lrow('Stauraum darüber (oben)', r => `ca. ${fmt(r.vol, 1)} m³`) +
+      lrow('davon mit mind. 1 m Höhe', r => `${fmt(r.a1, 1)} m²`) +
+      lrow('Höhe über dem Boden: Rand / unter Firstbalken / max.', r => `${f2(r.hEdge)} / ${f2(r.hFirst)} / ${f2(r.hmax)} m`) +
+      lrow('Tiefste Stellung (Unterkante)', r => r.pf.map(p => f2(p.low)).join(' / ') + ' m' + (r.pf.some(p => p.under) ? '<br><span class="small muted">über der Werkbank nur bis 1,45 m</span>' : '')) +
+      lrow('Eigengewicht je Boden (geschätzt)', r => `ca. ${r.self} kg`) +
+      lrow('Zuladung je Boden (Ziel)', r => `${r.V.load} kg`) +
+      lrow('Seile und Kurbel', r => `${r.V.ropes} Seile je Boden; ${r.V.winch}`) +
+      lrow('Luft offene Heckklappe zum Boden', r => `${f2(r.heck)} m ${r.heck >= 0.05 ? pill('ok', 'passt') : pill('bad', 'stößt an')}`) +
+      lrow('Vorteil', r => r.V.pro) + lrow('Nachteil', r => r.V.con);
+    const Lc = liftCalc();
+    $('gaLiftNote').innerHTML = C.lift === 'aus' ? 'Kein Hubboden gewählt. Mit Version A oder B wird automatisch das Rolltor gesetzt.' :
+      `${LIFT[C.lift].name}. ` + (Lc && Lc.issues.length ? pill('bad', Lc.issues.join('; ')) + ' ' : '') +
+      'Hubböden über Kopf sind nur mit Bremse und Absturzsicherung zulässig: Winde mit Lastdruckbremse, in der oberen Stellung zusätzlich Sicherungsbolzen oder Ketten. Die Last geht über die Umlenkrollen in die Sparren: Zimmerer oder Statiker vorher prüfen lassen. Alternativ gibt es fertige Deckenlifte mit Elektroantrieb (dann Steckdose oben).'; }
   // Auto
   const K = gaCarCalc(), side = (nm, s) => { const r = RATE(s.gMin); return `<tr><td>${nm}<br><span class="small muted">engste Stelle: ${s.who || '–'}</span></td><td class="n">${f2(s.gMin)} m ${pill(r[1], r[0])}<br><span class="small muted">Tür vorn ${Math.round(s.front)}°, hinten ${Math.round(s.rear)}°</span></td></tr>`; };
   const heck = C.loft && isFinite(K.heckLoft) ? `${f2(K.heckLoft)} m Luft zum Lagerboden ${K.heckLoft >= 0.05 ? pill('ok', 'passt') : pill('bad', 'stößt an')}` : (isFinite(K.heckGate) ? `${f2(K.heckGate)} m Luft zum Tor ${K.heckGate >= 0.05 ? pill('ok', 'passt') : pill('bad', 'stößt an')}` : 'nichts darüber');
-  $('gaCarTab').innerHTML = `<tr><th>Model Y (${fmt(MY.L, 2)} × ${fmt(MY.B, 2)} m, mit Spiegeln ${fmt(MY.Bm, 2)} m)</th><th></th></tr>` +
+  if (!C.car) $('gaCarTab').innerHTML = `<tr><th>Model Y</th><th></th></tr><tr><td colspan="2">Auto ausgeblendet (zum Arbeiten oder Absenken des Hubbodens). „Auto zeigen“ blendet es wieder ein.</td></tr>`;
+  else $('gaCarTab').innerHTML = `<tr><th>Model Y (${fmt(MY.L, 2)} × ${fmt(MY.B, 2)} m, mit Spiegeln ${fmt(MY.Bm, 2)} m)</th><th></th></tr>` +
     `<tr><td>Platz zwischen Auto und Tor</td><td class="n">${f2(K.front)} m</td></tr>` +
     `<tr><td>Abstand zur Rückwand${C.carRev ? ' (Heckklappe braucht ca. 0,30 m)' : ''}</td><td class="n">${f2(C.carGap)} m ${C.carRev && C.carGap < GI.heckS ? pill('warn', 'Klappe knapp') : ''}</td></tr>` +
     side('Fahrerseite (' + (C.carRev ? 'Technikwand' : 'Kammerlwand') + ')', K.driver) + side('Beifahrerseite (' + (C.carRev ? 'Kammerlwand' : 'Technikwand') + ')', K.pass) +
@@ -3334,9 +3553,10 @@ function renderGa() {
     `<tr><td>Überschneidungen</td><td class="n">${K.hits.length ? pill('bad', [...new Set(K.hits)].join(', ')) : pill('ok', 'keine')}</td></tr>`;
   // Werkbank
   const B = benchCalc();
-  $('gaWbInfo').innerHTML = !B ? 'Keine Werkbank gewählt.' : `Werkbank ${f2(B.B.L)} × ${f2(GI.wbD)} m ${B.B.where}, ${f2(B.B.x0)}–${f2(B.B.x1)} m ab Hofwand. ` +
-    (B.issues.length ? pill('bad', B.issues.join('; ')) : pill('ok', 'passt')) + (K.hits.includes('Werkbank') ? ' ' + pill('bad', 'überschneidet sich mit dem Auto') : '') +
-    ` Ausguss und Wasseranschluss an der Technikwand sind fest, die Lage ist geschätzt. Die Wallbox ist verschiebbar.`;
+  $('gaWbInfo').innerHTML = !B ? 'Keine Werkbank gewählt.' : `Werkbank ${f2(B.B.L)} × ${f2(B.B.all.x1 - B.B.all.x0 < B.B.all.b1 - B.B.all.b0 ? B.B.all.x1 - B.B.all.x0 : B.B.all.b1 - B.B.all.b0)} m ${B.B.where}, ${f2(B.B.all.x0)}–${f2(B.B.all.x1)} m ab Hofwand, ${f2(B.B.all.b0)}–${f2(B.B.all.b1)} m ab Hausgiebel. ` +
+    (B.B.d.back && CFG.ga.wb !== 'frei' ? `Die Tauchsägen-Station hinten braucht ${Math.round(B.B.d.back * 100)} cm Abstand zur Wand. ` : '') +
+    (B.issues.length ? pill('bad', B.issues.join('; ')) : pill('ok', 'passt')) + (C.car && K.hits.includes('Werkbank') ? ' ' + pill('bad', 'überschneidet sich mit dem Auto') : '') +
+    ` Zum Arbeiten „In die Mitte“ drücken oder die Werkbank in der Ansicht ziehen. Ausguss nach Aufmaß, Wallbox 1 m daneben.`;
   $('gaOpen').innerHTML = [
     `Gesamtlänge außen entlang der Hofwand und Wandstärke an der Toröffnung (jetzt Plan 8,33 m und ${Math.round(GI.tg * 100)} cm angenommen). Daraus folgt die Tiefe der Kammerl (jetzt ${f2(gi.bK1 - gi.bK0)} m).`,
     `Wasseranschluss und Abfluss für den Ausguss: Wand, Abstand zur Ecke, Höhe (jetzt ${f2(C.sinkX)} m ab Hofwand an der Technikwand geschätzt).`,
@@ -3346,6 +3566,8 @@ function renderGa() {
   ].map(t => `<li>${t}</li>`).join('');
 }
 $('gaV1').onclick = () => setView('gaIn');
+$('gaWbMid').onclick = () => { const g = giGeo(); Object.assign(CFG.ga, { wb: 'frei', wbRot: '0', wbX: 2.80, wbB: Math.round((g.bG0 + g.bG1) / 2 * 20) / 20, car: false, liftDown: 0 }); renderGaFields(); gaChanged(); };
+$('gaWbBack').onclick = () => { Object.assign(CFG.ga, { wb: 'kammer', wbEnd: 'hinten', car: true }); renderGaFields(); gaChanged(); };
 $('gaV2').onclick = () => setView('gaPlan');
 $('gaV3').onclick = () => setView('gaCut');
 $('views').innerHTML = VIEWS.map(v => `<button class="chip" data-v="${v.id}" aria-pressed="false">${v.name}</button>`).join('') + '<button class="chip" id="plToggle" aria-pressed="false">Pflanzen ausblenden</button>';

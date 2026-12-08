@@ -34,7 +34,9 @@ Gartenkoordinaten: „vor Giebel“ = Abstand von der Südost-Hauswand Richtung 
 - Innenausbau nach Plan: außen 6,00 × 8,33 m, Dach 26°, Technikraum 1,88 × 3,66 m am Hausgiebel, Toröffnung 3,74 m in der Hofwand.
 - Zwei Kammerl an der Straßenseite (je 2,75 × 2,00 m, nach dem Kammerl-Planer), nicht mit der Garage verbunden.
 - Drei Torvarianten (Sektionaltor, Sektionaltor in Dachneigung, Rolltor), jeweils mit dem Platz, den das offene Tor braucht, und der Fläche für einen Lagerboden.
-- Tesla Model Y mit Türwinkeln, Heckklappe und Ladekabel bis zur Wallbox; Werkbank (Entwurf 6), Ausguss, Wallbox.
+- Tesla Model Y (4,79 × 1,92 m, mit Spiegeln 2,13 m) mit Türwinkeln, Heckklappe und Ladekabel bis zur Wallbox; Ausguss und Wallbox nach Aufmaß.
+- Werkbank Entwurf 6 mit allen fünf Modulen, an einer Wand oder frei: in der Ansicht ziehen oder „In die Mitte“.
+- Hubboden über dem Auto (nur mit Rolltor): Version A ein großer Boden, Version B drei schmale Böden, jeweils mit Kurbel absenkbar.
 - Offene Maße stehen im Reiter unter „Offene Maße“.
 
 ## Veröffentlichen (GitHub Pages)
