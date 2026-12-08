@@ -30,6 +30,13 @@ Oben auf **Garten** tippen. Das Haus ist dasselbe Modell wie in den Wohnungen, d
 
 Gartenkoordinaten: „vor Giebel“ = Abstand von der Südost-Hauswand Richtung Nachbar, „ab Gartenecke“ = Abstand von der Hausecke Süd Richtung Straße. Umrechnung ins Hausmodell: Gartenkoordinate = Hauskoordinate x − 13,54 m; Höhe 0 im Garten = Gelände am Südost-Giebel, 0,25 m unter FFB EG. Der Sonnenstand wird für Datum und Uhrzeit (Regler im Garten) mit der auf etwa 1 km gerundeten Lage des Hauses gerechnet, mit Sommerzeit. Sommer/Winter stellt Laub und Datum (21. Juni bzw. 21. Dezember) um. Eigene Pflanzanordnungen speichert der Browser.
 
+## Garage (Garten → Reiter „Garage“)
+- Innenausbau nach Plan: außen 6,00 × 8,33 m, Dach 26°, Technikraum 1,88 × 3,66 m am Hausgiebel, Toröffnung 3,74 m in der Hofwand.
+- Zwei Kammerl an der Straßenseite (je 2,75 × 2,00 m, nach dem Kammerl-Planer), nicht mit der Garage verbunden.
+- Drei Torvarianten (Sektionaltor, Sektionaltor in Dachneigung, Rolltor), jeweils mit dem Platz, den das offene Tor braucht, und der Fläche für einen Lagerboden.
+- Tesla Model Y mit Türwinkeln, Heckklappe und Ladekabel bis zur Wallbox; Werkbank (Entwurf 6), Ausguss, Wallbox.
+- Offene Maße stehen im Reiter unter „Offene Maße“.
+
 ## Veröffentlichen (GitHub Pages)
 Settings → Pages → *Deploy from a branch* → Branch wählen (z. B. `main`), Ordner `/ (root)`.
 

@@ -59,7 +59,7 @@ const CFG = {
   // zwischen Terrassenmauer und Kalksteinmauer hinunter, im Bogen nach Westen und hinunter auf die Ebene am Bach.
   // ---- Straßenseite (Hof) und Grenze zum Nachbarn Nordwest: Lage aus Kataster, Bauteile grob nach Fotos vom 23.11. ----
   vp: {
-    garage: { gap: 0.5, v0: 15.0, L: 7.95, W: 6.25, oh: 0.5, eave: 2.6, ridge: 4.4 }, // Nebengebäude parallel zur Grenze SO: 0,5 m Abstand, 0,5 m Dachüberstand (Angabe); 5,4 m ab Hausfront, 7,3 m bis Straße (Karte); Breite Lageplan, Höhen geschätzt
+    garage: { gap: 0.5, v0: 14.8, L: 8.33, W: 6.00, oh: 0.5, eave: 2.82, ridge: 4.28, src: 'plan' }, // Plan Garage: außen 6,00 × 8,33 m, 0,5 m Abstand und Dachüberstand, DN 26°, Wandhöhe 3,00 m (Traufe = Unterkante Schalung an der Außenwand), First +4,48 über Boden; Lage: 5,2 m ab Hausfront, 7,5 m bis Straße (Plan)
     pav: { u: -15.3, v: 18.7, r: 0.95 },                                         // achteckiger Pavillon an der Grenze (Foto)
     // Nachbarhaus NW: Ostecke (u, v), Richtung der Fassade zur Südecke (Grad), Länge, Tiefe, Höhen (Lageplan + Fotos)
     nb: { u: -19.3, v: 18.7, ang: 255.4, len: 10.3, dep: 10.0, floor: 0.3, og: 3.0, eave: 5.8, ridge: 8.6 },
@@ -561,6 +561,9 @@ const VP = {
   verteiler: [1.25, 29.2],                                                      // Verteilerkasten an der Straßenecke (Foto)
   car: { u: -8.6, v: 18.8, L: 4.75, B: 1.92 },
 };
+// Garage innen: Tor-Variante, Auto, Werkbank, Lagerboden. Lage von Wasseranschluss und Wallbox ab Innenkante Hofwand (geschätzt, Maß folgt)
+CFG.ga = { tor: 'sek', torH: 2.30, loft: true, loftZ: 2.20, wb: 'kammer', wbEnd: 'hinten', wbSlide: false,
+  car: true, carRev: true, carGap: 0.35, carOff: -0.25, heck: true, doors: true, sinkX: 1.50, wbxX: 2.20 };
 // Nebengebäude parallel zur Grenze SO. Lokal: a = quer ab SO-Wand Richtung Hof, b = längs ab Giebel zum Haus
 function garFrame() {
   const G = CFG.vp.garage, B0 = CFG.boundary[1], B1 = CFG.boundary[0], dl = Math.hypot(B1[0] - B0[0], B1[1] - B0[1]);
@@ -709,6 +712,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <button role="tab" id="t-cov" aria-selected="true" aria-controls="p-cov">Sichtschutz</button>
       <button role="tab" id="t-pl" aria-selected="false" aria-controls="p-pl">Pflanzen</button>
       <button role="tab" id="t-vp" aria-selected="false" aria-controls="p-vp">Straßenseite</button>
+      <button role="tab" id="t-ga" aria-selected="false" aria-controls="p-ga">Garage</button>
       <button role="tab" id="t-st" aria-selected="false" aria-controls="p-st">Treppe</button>
       <button role="tab" id="t-as" aria-selected="false" aria-controls="p-as">Annahmen</button>
       <button role="tab" id="t-hi" aria-selected="false" aria-controls="p-hi">Hinweise</button>
@@ -820,6 +824,35 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <ul class="tight small" id="vpNotes"></ul>
     </section>
 
+    <section class="tabpane" id="p-ga" role="tabpanel" aria-labelledby="t-ga" hidden>
+      <div class="vdesc">
+        <h2>Garage innen</h2>
+        <p class="small muted">Nach Plan: außen 6,00 × 8,33 m, Dach 26°, Toröffnung 3,74 m zwischen Technik- und Kammerlwand. Kammerl nach dem Kammerl-Planer (2 × 2,75 × 2,00 m), Werkbank Entwurf 6. Werte mit <span class="src g">geschätzt</span> folgen aus dem Aufmaß.</p>
+        <div class="row"><button class="btn" id="gaV1">Innen</button><button class="btn" id="gaV2">Draufsicht ohne Dach</button><button class="btn" id="gaV3">Schnitt durch die Torachse</button></div>
+      </div>
+      <div class="vdesc">
+        <h2>Garagentor</h2>
+        <div class="seg" role="group" aria-label="Tor-Variante" id="gaTor"></div>
+        <div class="editor" id="gaTorF"></div>
+        <p class="small muted">Rot durchscheinend: Raum, den das offene Tor unter der Decke braucht. Grau: Tor geschlossen.</p>
+        <div class="tablewrap"><table id="gaTorTab"></table></div>
+        <p class="small" id="gaTorNote"></p>
+      </div>
+      <div class="vdesc">
+        <h2>Tesla Model Y</h2>
+        <div class="editor" id="gaCarF"></div>
+        <div class="tablewrap"><table id="gaCarTab"></table></div>
+      </div>
+      <div class="vdesc">
+        <h2>Werkbank, Ausguss, Wallbox</h2>
+        <div class="editor" id="gaWbF"></div>
+        <p class="small" id="gaWbInfo"></p>
+      </div>
+      <div class="vdesc">
+        <h2>Offene Maße</h2>
+        <ol class="small" id="gaOpen"></ol>
+      </div>
+    </section>
     <section class="tabpane" id="p-st" role="tabpanel" aria-labelledby="t-st" hidden>
       <div class="vdesc">
         <h2>Treppe zum Bach</h2>
@@ -1000,7 +1033,7 @@ const isVP = (p) => p.v > CFG.haus.v1 + 0.05 || p.u < CFG.haus.u0 - 0.05;
 const LS_KEY = 'haus-garten-v1';
 const SITE_KEYS = ['terrasse', 'kalk', 'bach', 'zaunNb', 'stair', 'survey'];
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), vp: CFG.vp })); } catch (e) { /* ignorieren */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), vp: CFG.vp, ga: CFG.ga })); } catch (e) { /* ignorieren */ }
 }
 function load() {
   try {
@@ -1013,8 +1046,10 @@ function load() {
     if (s.terrace) Object.assign(CFG.terrace, s.terrace);
     if (typeof s.floor0 === 'number') CFG.haus.floor0 = s.floor0;
     if (typeof s.lattice === 'boolean') CFG.lattice = s.lattice;
+    if (s.ga && typeof s.ga === 'object') for (const [f, x] of Object.entries(s.ga)) if (f in CFG.ga && typeof x === typeof CFG.ga[f] && (typeof x !== 'number' || isFinite(x))) CFG.ga[f] = x;
+    if (!['sek', 'dach', 'roll'].includes(CFG.ga.tor)) CFG.ga.tor = 'sek';
     if (s.vp && typeof s.vp === 'object') {
-      if (s.vp.garage && !('gap' in s.vp.garage)) delete s.vp.garage;
+      if (s.vp.garage && s.vp.garage.src !== 'plan') delete s.vp.garage; // ältere Schätzung durch Plan ersetzt
       for (const k of ['garage', 'pav', 'nb', 'zaun']) if (s.vp[k]) for (const [f, x] of Object.entries(s.vp[k])) if (f in CFG.vp[k] && typeof x === typeof CFG.vp[k][f] && (typeof x === 'string' || isFinite(x))) CFG.vp[k][f] = x;
       if (!ZAUN[CFG.vp.zaun.typ]) CFG.vp.zaun.typ = 'bau';
       if (typeof s.vp.car === 'boolean') CFG.vp.car = s.vp.car;
@@ -1634,26 +1669,238 @@ function doorAt(face, plane, a0, a1, h, glass = true) { // Holztür mit kleinem 
   if (glass) mk(0.05, 0.06, a0 + 0.15, a1 - 0.15, h * 0.62, h - 0.15, MAT.glass);
   return g;
 }
+// ---------- Garage (Nebengebäude) nach Plan ----------
+// Quellen: Grundriss und Schnitt Garage (außen 6,00 × 8,33 m, Wände 24 cm, DN 26°, Wandhöhe 3,00 m), Kammerl-Planer (2 × 2,75 × 2,00 m),
+// Werkbank Entwurf 6 (3,81 × 0,70 m). Noch nicht gemessen (Regler, geschätzt): lichte Torhöhe, Lage Wasseranschluss und Wallbox.
+// Lokal: a quer ab Außenkante SO-Wand Richtung Hof, b längs ab Außenkante Hausgiebel; x = ab Innenkante Hofwand in die Garage.
+const GI = {
+  tg: 0.24,                                     // Giebelwände (Plan)
+  tec: { d: 1.88, w: 3.66, t: 0.115 },          // Technikraum am Hausgiebel, Hofseite (Plan 6,88 m²)
+  gate: 3.74, kw: 0.115,                        // Toröffnung = ganzer Raum zwischen Technik- und Kammerlwand (Plan)
+  kam: { w: 2.75, d: 2.00, t: 0.06, beamW: 0.10, beamH: 0.16, beams: [0.55, 1.375, 2.20], clear: 2.45, doorOff: 0.60, doorW: 1.00, doorH: 2.00 }, // Kammerl-Planer
+  raf: { s: 0.80, b: 0.10, h: 0.18 },           // Sparren (Annahme nach Fotos)
+  roofT: 0.14,                                  // Ziegel, Lattung, Schalung (Annahme)
+  sink: { w: 0.50, d: 0.40, z0: 0.45, top: 0.80 }, // Ausgussbecken (typische Größe)
+  wbx: { w: 0.20, d: 0.13, z0: 0.95, z1: 1.30 },   // Wallbox
+  wbD: 0.70, wbH: 0.90, wbL: 3.81, wbLs: 4.215,    // Werkbank Entwurf 6: gekoppelt / mit Schiebetisch
+  heckH: 2.10, heckS: 0.30,                        // Model Y: Heckklappe offen (Höhe, Schwenkraum hinter dem Heck), geschätzt
+  loftT: 0.14,                                     // Lagerboden: Balken 12 cm + Platte
+};
+const TORE = {
+  sek: { name: 'Sektionaltor, läuft waagrecht unter die Decke', short: 'Sektionaltor', side: 0.12, sturz: 0.21 },
+  dach: { name: 'Sektionaltor, läuft parallel zum Dach hoch', short: 'Sektional, Dachneigung', side: 0.12, sturz: 0.21 },
+  roll: { name: 'Rolltor, Wickel über der Öffnung', short: 'Rolltor', side: 0.10, sturz: 0.40 },
+};
+function giGeo() {
+  const G = CFG.vp.garage, K = GI.kam, tw = Math.max(0.12, (G.W - (2 * K.w + K.t)) / 2);
+  const aS = tw, aH = G.W - tw, tan = (G.ridge - G.eave) / (G.W / 2), cosA = Math.cos(Math.atan(tan));
+  const b0 = GI.tg, bT1 = b0 + GI.tec.d, bG0 = bT1 + GI.tec.t, bG1 = bG0 + GI.gate, bK0 = bG1 + GI.kw, bK1 = G.L - GI.tg;
+  const aT0 = aH - GI.tec.w, aTw = aT0 - GI.tec.t;
+  const roofU = a => G.eave + Math.min(a, G.W - a) * tan;   // Unterkante Schalung
+  const ceil = a => roofU(a) - GI.raf.h / cosA;              // Unterkante Sparren
+  return { G, tw, aS, aH, b0, bT1, bG0, bG1, bK0, bK1, aT0, aTw, tan, cosA, roofU, ceil, Win: aH - aS, xC: x => ceil(aH - x), a: x => aH - x, xTec: aH - aTw, bc: (bG0 + bG1) / 2 };
+}
+function rollD(H) { return Math.round((0.26 + 0.05 * H) * 100) / 100; } // Wickel-Ø mit Blende, grob für Alu-Lamellen 77 mm
+// Raum, den das geöffnete Tor über der Öffnung belegt: x-Bereich und Höhe unten/oben je x
+function torZones(typ, g) {
+  const H = CFG.ga.torH, C = g.xC;
+  if (typ === 'sek') return [{ x0: 0, x1: H + 1.05, bot: () => H, top: () => H + 0.35, what: 'Torblatt, Laufschienen, Deckenantrieb' }];
+  if (typ === 'roll') { const D = rollD(H); return [{ x0: 0, x1: D + 0.05, bot: () => H, top: () => H + D, what: 'Wickel mit Panzer' }]; }
+  const xe = 0.45 + (H + 0.2) * g.cosA;
+  return [{ x0: 0, x1: 0.6, bot: () => H - 0.05, top: x => C(x), what: 'Bogen der Laufschiene' }, { x0: 0.6, x1: xe, bot: x => C(x) - 0.30, top: x => C(x), what: 'Torblatt unter den Sparren' }];
+}
+function gateCalc(typ) {
+  const g = giGeo(), T = TORE[typ], H = CFG.ga.torH, Z = torZones(typ, g), lb = CFG.ga.loftZ, lt = lb + GI.loftT;
+  const sturzHave = g.xC(0) - H, occ = Math.max(...Z.map(z => z.x1));
+  let x0 = 0.10;
+  for (const z of Z) for (let x = z.x0; x <= z.x1 + 1e-9; x += 0.05) if (z.bot(x) < lt && z.top(x) > lb) { x0 = Math.max(x0, z.x1 + 0.05); break; }
+  while (x0 < g.Win && g.xC(x0) < lt + 0.05) x0 += 0.05;              // Lagerboden muss unter die Sparren passen
+  const depth = Math.max(0, g.Win - x0);
+  let a1 = 0, hmax = 0; for (let x = x0; x < g.Win - 1e-9; x += 0.05) { const h = g.xC(x) - lt; hmax = Math.max(hmax, h); if (h >= 1.0) a1 += 0.05 * GI.gate; }
+  return { typ, T, H, sturzHave, sturzOk: sturzHave >= T.sturz - 1e-9, clearW: GI.gate - 2 * T.side, occ, x0, depth, area: depth * GI.gate, a1, hmax, Z };
+}
+// Hindernisse neben dem Auto (x, b, Höhe); Wände als Flächen mit großer Tiefe
+function gaObstacles(g) {
+  const C = CFG.ga, T = TORE[C.tor], ob = [], add = (name, x0, x1, b0, b1, z0, z1) => ob.push({ name, x0, x1, b0, b1, z0, z1 });
+  add('Technikwand', 0, g.xTec, -9, g.bG0, 0, 9);
+  add('Flur zur Tür (offen)', g.xTec, g.Win, -9, g.b0, 0, 9);
+  add('Kammerlwand', 0, g.Win, g.bG1, 9, 0, 9);
+  add('Torführung', 0, 0.12, -9, g.bG0 + T.side, 0, 9); add('Torführung', 0, 0.12, g.bG1 - T.side, 9, 0, 9);
+  add('Rückwand', g.Win, 9, -9, 9, 0, 9);
+  const s = GI.sink; add('Ausgussbecken', C.sinkX - s.w / 2, C.sinkX + s.w / 2, g.bG0, g.bG0 + s.d, s.z0, s.top);
+  const w = GI.wbx; add('Wallbox', C.wbxX - w.w / 2, C.wbxX + w.w / 2, g.bG0, g.bG0 + w.d, w.z0, w.z1);
+  const B = benchRect(g); if (B) add('Werkbank', B.x0, B.x1, B.b0, B.b1, 0, GI.wbH);
+  return ob;
+}
+function benchRect(g) {
+  const C = CFG.ga, L = C.wbSlide ? GI.wbLs : GI.wbL, D = GI.wbD;
+  if (C.wb === 'kammer') { const x0 = C.wbEnd === 'vorne' ? 0.15 : g.Win - L; return { x0, x1: x0 + L, b0: g.bG1 - D, b1: g.bG1, L, wall: g.Win - 0.15, where: 'an der Kammerlwand' }; }
+  if (C.wb === 'technik') { const x0 = C.wbEnd === 'vorne' ? 0.15 : g.xTec - L; return { x0, x1: x0 + L, b0: g.bG0, b1: g.bG0 + D, L, wall: g.xTec - 0.15, where: 'an der Technikwand' }; }
+  if (C.wb === 'rueck') return { x0: g.Win - D, x1: g.Win, b0: g.bG1 - L, b1: g.bG1, L, wall: g.bG1 - g.b0, where: 'an der Rückwand (SO)' };
+  return null;
+}
+const RATE = g => g >= 0.80 ? ['bequem', 'ok'] : g >= 0.60 ? ['eng', 'warn'] : g >= 0.45 ? ['sehr eng', 'warn'] : ['kaum aussteigen', 'bad'];
+function gaCarCalc() {
+  const g = giGeo(), C = CFG.ga, T = MY_T, L = T.L, B2 = T.B / 2, M2 = B2 + T.mir;
+  const xw = g.Win - C.carGap, xt = xw - L;          // Wandseite / Torseite des Autos
+  const bc = g.bc + C.carOff, fx = C.carRev ? xt : xw, dir = C.carRev ? 1 : -1;
+  const span = (d0, d1) => { const p = fx + dir * d0, q = fx + dir * d1; return [Math.min(p, q), Math.max(p, q)]; };
+  const dF = span(1.62, 1.62 + T.df), dR = span(1.62 + T.df, 1.62 + T.df + T.dr), ob = gaObstacles(g);
+  const gap = (sgn, x0, x1) => { let m = Infinity, who = '';
+    for (const o of ob) { if (o.x1 <= x0 || o.x0 >= x1 || o.z1 < 0.3 || o.z0 > 1.45) continue;
+      const oc = (Math.max(o.b0, -1) + Math.min(o.b1, 99)) / 2; if ((oc - bc) * sgn <= 0) continue;
+      const d = sgn < 0 ? bc - B2 - o.b1 : o.b0 - (bc + B2); if (d < m) { m = d; who = o.name; } }
+    return { g: m, who }; };
+  const ang = (g0, Ld) => Math.min(DOOR_MAX, Math.asin(Math.max(0, Math.min(1, (g0 - 0.03) / Ld))) * 180 / Math.PI);
+  const side = sgn => { const f = gap(sgn, dF[0], dF[1]), r = gap(sgn, dR[0], dR[1]), all = gap(sgn, Math.min(xt, xw), Math.max(xt, xw));
+    return { front: ang(f.g, T.df), rear: ang(r.g, T.dr), gF: f.g, gR: r.g, gMin: all.g, who: f.g <= r.g ? f.who : r.who }; };
+  const tech = side(-1), kam = side(1);
+  const driver = C.carRev ? tech : kam, pass = C.carRev ? kam : tech;
+  // Kollision der Grundfläche (mit Spiegeln)
+  const hits = ob.filter(o => o.x1 > xt && o.x0 < xw && o.b1 > bc - M2 && o.b0 < bc + M2 && o.z1 > 0.3 && o.name !== 'Rückwand').map(o => o.name);
+  if (C.carGap < 0) hits.push('Rückwand');
+  // Heckklappe
+  const xr = C.carRev ? xw : xt, hk = { x0: C.carRev ? xr - 1.0 : xr - GI.heckS, x1: C.carRev ? xr + GI.heckS : xr + 1.0 };
+  const behind = C.carRev ? C.carGap : xt;
+  const gc = gateCalc(C.tor), loftOver = C.loft && hk.x1 > gc.x0, heckLoft = loftOver ? CFG.ga.loftZ - GI.heckH : Infinity;
+  let heckGate = Infinity; if (!C.carRev) for (const z of gc.Z) if (hk.x0 < z.x1) heckGate = Math.min(heckGate, z.bot(Math.max(hk.x0, z.x0)) - GI.heckH);
+  // Ladeanschluss hinten links (Fahrerseite) → Wallbox
+  const portX = C.carRev ? xw - 0.25 : xt + 0.25, portB = C.carRev ? bc - B2 : bc + B2;
+  const cable = Math.abs(portX - C.wbxX) + Math.abs(portB - g.bG0) + 1.0;
+  return { g, xt, xw, bc, tech, kam, driver, pass, hits, behind, heckLoft, heckGate, cable, front: xt, dF, dR };
+}
+function benchCalc() {
+  const g = giGeo(), B = benchRect(g); if (!B) return null;
+  const issues = [], C = CFG.ga, s = GI.sink, w = GI.wbx;
+  if (C.wb === 'rueck' ? B.L > B.wall + 1e-9 : B.x1 > B.wall + 0.15 + 1e-9 || B.x0 < 0.15 - 1e-9) issues.push(`zu lang für die Wand (${fmt(B.L, 2)} m)`);
+  if (C.wb === 'technik' && C.sinkX + s.w / 2 > B.x0 && C.sinkX - s.w / 2 < B.x1) issues.push('Ausgussbecken liegt im Bereich der Werkbank');
+  if (C.wb === 'technik' && C.wbxX + w.w / 2 > B.x0 && C.wbxX - w.w / 2 < B.x1) issues.push('Wallbox über der Arbeitsplatte');
+  if (B.x0 < 0.55 && C.wb !== 'rueck') issues.push('reicht in den Bereich der Torführung');
+  return { B, issues };
+}
+// ---------- Garage zeichnen ----------
+const GIM = {
+  gips: lam(0xe8e5de), osb: lam(0xcaa46b), timber: lam(0xd9b98a), floor: lam(0xb9b6ae), leaf: lam(0xd3d6d8), steel: lam(0x7d8389),
+  env: lam(0xd9534f, { transparent: true, opacity: 0.16, depthWrite: false }), ghost: lam(0x9aa3ab, { transparent: true, opacity: 0.22, depthWrite: false }),
+  loft: lam(0xb98a55, { transparent: true, opacity: 0.55 }), bench: lam(0xb08a5a), top: lam(0x8a6a44), sink: lam(0xf4f4f2), wbx: lam(0xf2f2f2),
+  bad: lam(0xd9534f, { transparent: true, opacity: 0.45, depthWrite: false }), car: lam(0x3b4249),
+};
+let GA_CUT = null; // Teile, die in den Garagen-Ansichten ausgeblendet werden
+function profA(pts, b0, b1, mat) { // Profil in der a-h-Ebene (lokal u = −a), über b extrudiert
+  const s = new THREE.Shape(); pts.forEach(([a, z], i) => i ? s.lineTo(-a, z) : s.moveTo(-a, z));
+  const geo = new THREE.ExtrudeGeometry(s, { depth: b1 - b0, bevelEnabled: false });
+  const m = new THREE.Mesh(geo, mat); m.position.z = -b1; m.castShadow = true; m.receiveShadow = true; return m;
+}
+function topPts(a0, a1, f, Wd) { const xs = [a0, a1]; if (Wd / 2 > Math.min(a0, a1) && Wd / 2 < Math.max(a0, a1)) xs.splice(1, 0, Wd / 2); return xs.map(a => [a, f(a)]); }
+function slopeBox(a0, z0, a1, z1, b0, b1, th, mat) { // Platte zwischen zwei Punkten der a-h-Ebene
+  const du = -(a1 - a0), dz = z1 - z0, L = Math.hypot(du, dz), m = new THREE.Mesh(new THREE.BoxGeometry(L, th, b1 - b0), mat);
+  m.position.copy(W(-(a0 + a1) / 2, (z0 + z1) / 2, (b0 + b1) / 2)); m.rotation.z = Math.atan2(dz, du); m.castShadow = true; m.receiveShadow = true; return m;
+}
+const bx = (a0, a1, b0, b1, z0, z1, mat, cast) => box(-a1, -a0, b0, b1, z0, z1, mat, cast); // Kasten in a/b
 function buildGarage(g) {
-  const F = garFrame(), G = F.G, Wd = G.W, L = G.L, oh = G.oh, ang = Math.atan2(G.ridge - G.eave, Wd / 2), eaveOut = G.eave - oh * Math.tan(ang);
+  const F = garFrame(), G = F.G, Wd = G.W, L = G.L, oh = G.oh, gi = giGeo(), C = CFG.ga, H = C.torH, tw = gi.tw, tg = GI.tg;
+  const ang = Math.atan2(G.ridge - G.eave, Wd / 2), eaveOut = G.eave - oh * Math.tan(ang);
   const h = new THREE.Group(); h.position.copy(W(F.O[0], 0, F.O[1])); h.rotation.y = F.phi; g.add(h);
+  const cut = { roof: new THREE.Group(), street: new THREE.Group(), kam: new THREE.Group(), hof: new THREE.Group() };
+  Object.values(cut).forEach(x => h.add(x)); GA_CUT = cut;
   // lokal: u = −a (0 = SO-Wand, −W = Hofseite), v = b (0 = Giebel zum Haus, L = Giebel zur Straße)
-  h.add(texBox(-Wd, 0, 0, L, 0, G.eave, MAT.boards, 1.0));
-  h.add(prismV(-Wd, 0, 0, L, G.eave, G.eave, G.ridge, MAT.boards));
-  h.add(roof('v', -Wd, 0, 0, L, G.eave, G.ridge, oh, oh, MAT.roofRed, 0.18));
-  h.add(doorAt('-u', -Wd, 2.9, 5.9, 2.2, false));                                  // Garagentor zur Hofseite (Angabe; Lage geschätzt)
-  h.add(doorAt('-v', 0, -(Wd - 1.0), -(Wd - 1.95), 2.05));                         // zwei Türen im Giebel zum Haus (Angabe)
+  h.add(bx(0, Wd, 0, L, 0, 0.02, GIM.floor, false));
+  h.add(texBox(-tw, 0, 0, L, 0, G.eave, MAT.boards, 1.0));                                   // SO-Wand
+  cut.hof.add(texBox(-Wd, -(Wd - tw), 0, gi.bG0, 0, G.eave, MAT.boards, 1.0));               // Hofwand mit Toröffnung
+  cut.hof.add(texBox(-Wd, -(Wd - tw), gi.bG1, L, 0, G.eave, MAT.boards, 1.0));
+  cut.hof.add(texBox(-Wd, -(Wd - tw), gi.bG0, gi.bG1, H, G.eave, MAT.boards, 1.0));
+  h.add(prismV(-Wd, 0, 0, tg, 0, G.eave, G.ridge, MAT.boards));                              // Giebel zum Haus
+  cut.street.add(prismV(-Wd, 0, L - tg, L, 0, G.eave, G.ridge, MAT.boards));                 // Giebel zur Straße
+  // Innenseiten hell (Platten), Boden Beton
+  h.add(bx(tw, tw + 0.012, tg, gi.bK0, 0, gi.ceil(tw), GIM.gips, false));
+  cut.roof.add(roof('v', -Wd, 0, 0, L, G.eave, G.ridge, oh, oh, MAT.roofRed, GI.roofT));
+  for (const uu of [-Wd - oh + 0.05, oh - 0.05]) cut.roof.add(box(uu - 0.06, uu + 0.06, -oh, L + oh, eaveOut - 0.12, eaveOut, MAT.gutter, false));
+  // Sparren und Firstpfette
+  const rh = GI.raf.h / gi.cosA;
+  for (let b = tg + 0.05; b < L - tg; b += GI.raf.s) for (const [a0, a1] of [[0, Wd / 2], [Wd, Wd / 2]])
+    cut.roof.add(slopeBox(a0, gi.roofU(a0) - rh / 2, a1, gi.roofU(a1) - rh / 2, b, b + GI.raf.b, GI.raf.h, GIM.timber));
+  cut.roof.add(bx(Wd / 2 - 0.08, Wd / 2 + 0.08, 0, L, G.ridge - rh - 0.24, G.ridge - rh, GIM.timber));
+  // Türen: Hausgiebel (Angabe), Kammerl am Straßengiebel (Kammerl-Planer, spiegelbildlich zur Trennwand)
+  h.add(doorAt('-v', 0, -(Wd - 1.0), -(Wd - 1.95), 2.05, false));
   h.add(doorAt('-v', 0, -1.45, -0.5, 2.05));
-  for (const uu of [-Wd - oh + 0.05, oh - 0.05]) h.add(box(uu - 0.06, uu + 0.06, -oh, L + oh, eaveOut - 0.12, eaveOut, MAT.gutter, false));
-  h.add(cyl(-Wd - 0.15, 0.15, 0.045, 0, eaveOut - 0.05, MAT.gutter, 8));
-  h.add(box(-Wd - oh + 0.05, -Wd - 0.15, 0.11, 0.19, eaveOut - 0.25, eaveOut - 0.15, MAT.gutter, false));
+  const K = GI.kam, aP0 = gi.aS + K.w, aP1 = aP0 + K.t;                                      // Trennwand der Kammerl
+  cut.street.add(doorAt('+v', L, -(aP1 + K.doorOff + K.doorW), -(aP1 + K.doorOff), K.doorH));
+  cut.street.add(doorAt('+v', L, -(aP0 - K.doorOff), -(aP0 - K.doorOff - K.doorW), K.doorH));
+  // Technikraum: Wände bis unter das Dach (Foto)
+  h.add(profA([[gi.aTw, 0], [gi.aH, 0], ...topPts(gi.aH, gi.aTw, gi.ceil, Wd)], gi.bT1, gi.bG0, GIM.gips));
+  h.add(profA([[gi.aTw, 0], [gi.aT0, 0], ...topPts(gi.aT0, gi.aTw, gi.ceil, Wd)], gi.b0, gi.bT1, GIM.gips));
+  // Kammerl: OSB-Wände bis zur Decke, Balken, Platte oben (Lagerfläche)
+  const kTop = K.clear + K.beamH, kSurf = kTop + 0.025;
+  cut.kam.add(bx(gi.aS, gi.aH, gi.bG1, gi.bK0, 0, kSurf, GIM.osb));
+  cut.kam.add(bx(aP0, aP1, gi.bK0, gi.bK1, 0, kTop, GIM.osb));
+  for (const a0 of [gi.aS, aP1]) for (const c of K.beams) { const am = a0 + (a0 === gi.aS ? K.w - c : c); cut.kam.add(bx(am - K.beamW / 2, am + K.beamW / 2, gi.bK0, gi.bK1, K.clear, kTop, GIM.timber)); }
+  cut.kam.add(bx(gi.aS, gi.aH, gi.bK0, gi.bK1, kTop, kSurf, GIM.osb));
+  // Ausgussbecken (Wasseranschluss fest, Lage geschätzt) und Wallbox an der Technikwand
+  const s = GI.sink; h.add(bx(gi.a(C.sinkX + s.w / 2), gi.a(C.sinkX - s.w / 2), gi.bG0, gi.bG0 + s.d, s.z0, s.top, GIM.sink));
+  h.add(bx(gi.a(C.sinkX + 0.06), gi.a(C.sinkX - 0.06), gi.bG0, gi.bG0 + 0.05, 0.2, s.z0, GIM.steel));
+  const w = GI.wbx; h.add(bx(gi.a(C.wbxX + w.w / 2), gi.a(C.wbxX - w.w / 2), gi.bG0, gi.bG0 + w.d, w.z0, w.z1, GIM.wbx));
+  const lbl = (t, a, z, b, size = 0.22) => { const l = label(t, { size }); l.position.copy(W(-a, z, b)); h.add(l); };
+  lbl('Ausguss', gi.a(C.sinkX), 1.05, gi.bG0 + 0.25); lbl('Wallbox', gi.a(C.wbxX), 1.55, gi.bG0 + 0.2);
+  lbl('Technik', (gi.aT0 + gi.aH) / 2, 2.2, (gi.b0 + gi.bT1) / 2, 0.26);
+  { const l1 = label('Kammerl 1', { size: 0.26 }), l2 = label('Kammerl 2', { size: 0.26 }); l1.position.copy(W(-(aP1 + gi.aH) / 2, 2.0, (gi.bK0 + gi.bK1) / 2)); l2.position.copy(W(-(gi.aS + aP0) / 2, 2.0, (gi.bK0 + gi.bK1) / 2)); cut.kam.add(l1, l2); }
+  buildGate(h, gi);
+  // Lagerboden über dem Auto (zwischen Technik- und Kammerlwand)
+  if (C.loft) { const gc = gateCalc(C.tor); if (gc.depth > 0.3) { h.add(bx(gi.aS, gi.a(gc.x0), gi.bG0, gi.bG1, C.loftZ, C.loftZ + GI.loftT, GIM.loft)); lbl(`Lagerboden ${fmt(gc.area, 1)} m²`, gi.a((gc.x0 + gi.Win) / 2), C.loftZ + 0.45, gi.bc, 0.24); } }
+  // Werkbank
+  const Bn = benchRect(gi); if (Bn) { const bc2 = benchCalc(), mat = bc2.issues.length ? GIM.bad : GIM.bench;
+    h.add(bx(gi.a(Bn.x1), gi.a(Bn.x0), Bn.b0, Bn.b1, 0.05, GI.wbH - 0.04, mat)); h.add(bx(gi.a(Bn.x1), gi.a(Bn.x0), Bn.b0, Bn.b1, GI.wbH - 0.04, GI.wbH, GIM.top));
+    lbl(`Werkbank ${fmt(Bn.L, 2)} m`, gi.a((Bn.x0 + Bn.x1) / 2), 1.25, (Bn.b0 + Bn.b1) / 2); }
+  // Tesla Model Y (nicht während eines Fahrwegs)
+  if (C.car && !DRIVE.mode) buildGaCar(h, gi);
+  const ln = label('Garage', { size: 0.4 }); ln.position.copy(W(-Wd / 2, G.ridge + 0.7, L / 2)); cut.roof.add(ln);
+  // Wärmepumpe außen an der Hofseite (unverändert)
   const P = WP_LOC;
   h.add(box(-(Wd + P.a1), -(Wd + P.a0), P.b0, P.b1, P.h0, P.h1, MAT.hp));
   h.add(box(-(Wd + P.a0), -Wd, P.b0 + 0.15, P.b1 - 0.15, 0, 0.5, MAT.hpDark));
   const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 28), MAT.hpDark); fan.rotation.z = Math.PI / 2;
   fan.position.copy(W(-(Wd + P.a1) - 0.01, (P.h0 + P.h1) / 2 + 0.08, (P.b0 + P.b1) / 2)); h.add(fan);
   const lw = label('Wärmepumpe', { size: 0.3 }); lw.position.copy(W(-(Wd + P.a1) - 0.2, P.h1 + 0.4, (P.b0 + P.b1) / 2)); h.add(lw);
-  const ln = label('Nebengebäude', { size: 0.4 }); ln.position.copy(W(-Wd / 2, G.ridge + 0.7, L / 2)); h.add(ln);
+  applyGaCut();
+}
+function buildGate(h, gi) {
+  const C = CFG.ga, T = TORE[C.tor], H = C.torH, b0 = gi.bG0 + T.side, b1 = gi.bG1 - T.side, X = x => gi.a(x);
+  h.add(bx(X(0.06), X(0.02), b0, b1, 0.02, H, GIM.ghost, false));                                     // geschlossen (durchscheinend)
+  for (const [c0, c1] of [[gi.bG0, gi.bG0 + T.side], [gi.bG1 - T.side, gi.bG1]]) h.add(bx(X(0.10), X(0), c0, c1, 0, H + (C.tor === 'roll' ? rollD(H) : 0.15), GIM.steel));
+  for (const z of torZones(C.tor, gi)) { const pts = []; for (let x = z.x0; x <= z.x1 + 1e-9; x += 0.05) pts.push([X(x), z.bot(x)]); for (let x = z.x1; x >= z.x0 - 1e-9; x -= 0.05) pts.push([X(x), z.top(x)]); h.add(profA(pts, gi.bG0, gi.bG1, GIM.env)); }
+  if (C.tor === 'sek') {
+    h.add(bx(X(H + 0.15), X(0.10), b0, b1, H + 0.08, H + 0.12, GIM.leaf));                             // Blatt offen, waagrecht
+    for (const c of [b0 - 0.05, b1]) h.add(bx(X(H + 0.5), X(0), c, c + 0.05, H + 0.05, H + 0.15, GIM.steel));
+    h.add(bx(X(H + 1.0), X(0.05), gi.bc - 0.03, gi.bc + 0.03, H + 0.18, H + 0.24, GIM.steel));         // Antriebsschiene
+    h.add(bx(X(H + 1.05), X(H + 0.75), gi.bc - 0.15, gi.bc + 0.15, H + 0.05, H + 0.30, GIM.steel));     // Antrieb
+  } else if (C.tor === 'dach') {
+    const xa = 0.45, za = gi.xC(xa) - 0.15, xb = xa + H * gi.cosA, zb = gi.xC(xb) - 0.15;
+    h.add(slopeBox(X(xa), za, X(xb), zb, b0, b1, 0.045, GIM.leaf));                                     // Blatt parallel zu den Sparren
+    for (const c of [b0 - 0.05, b1]) h.add(slopeBox(X(0.1), H, X(xb + 0.3), gi.xC(xb + 0.3) - 0.1, c, c + 0.05, 0.08, GIM.steel));
+  } else {
+    const D = rollD(H), m = new THREE.Mesh(new THREE.CylinderGeometry(D / 2 - 0.03, D / 2 - 0.03, b1 - b0, 24), GIM.leaf);
+    m.rotation.x = Math.PI / 2; m.position.copy(W(-X(D / 2 + 0.02), H + D / 2, (b0 + b1) / 2)); m.castShadow = true; h.add(m);
+  }
+  const l = label(T.short, { size: 0.24 }); l.position.copy(W(-X(0.5), H + 0.6, gi.bc)); h.add(l);
+}
+function buildGaCar(h, gi) {
+  const R = gaCarCalc(), C = CFG.ga, T = MY_T;
+  const d = C.doors ? [R.driver.front, R.driver.rear, R.pass.front, R.pass.rear] : null;
+  const m = carMesh(GIM.car, T, d), xc = (R.xt + R.xw) / 2;
+  m.position.copy(W(-gi.a(xc), 0, R.bc)); m.rotation.y = C.carRev ? Math.PI / 2 : -Math.PI / 2;
+  if (C.heck) { // Heckklappe offen: Drehpunkt am Dach, Spitze über dem Heck
+    const L2 = T.L / 2, p = [1.60, L2 - 0.95], q = [GI.heckH, L2 + 0.15], dy = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dy, dz);
+    const tg = new THREE.Mesh(new THREE.BoxGeometry(T.B - 0.25, 0.05, len), R.heckLoft < 0.05 ? GIM.bad : GIM.car);
+    tg.position.set(0, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); tg.rotation.x = -Math.atan2(dy, dz); m.add(tg);
+  }
+  if (R.hits.length) { const bad = new THREE.Mesh(new THREE.BoxGeometry(T.B + 2 * T.mir, 0.05, T.L), GIM.bad); bad.position.set(0, 1.7, 0); m.add(bad); }
+  h.add(m);
+}
+const GA_VIEWS = ['gaIn', 'gaPlan', 'gaCut'];
+function applyGaCut() {
+  if (!GA_CUT) return; const v = ST.view;
+  GA_CUT.roof.visible = v !== 'gaPlan';
+  GA_CUT.street.visible = v !== 'gaCut'; GA_CUT.kam.visible = v !== 'gaCut';
+  GA_CUT.hof.visible = true; req();
 }
 function podestTop() { return (VP.podest.steps + 1) * (2.74 + CFG.haus.floor0) / 17; } // Außentreppe mit 17 gleichen Steigungen
 function buildPodest(g) {
@@ -1815,10 +2062,16 @@ function driveObstacles() {
   const F = garFrame(), G = F.G, P = F.P, t = 0.12, ob = [];
   const poly = (name, pts, tall) => ob.push({ name, pts, closed: true, tall });
   const line = (name, pts, tall) => ob.push({ name, pts, closed: false, tall });
-  // Garage: Innenkante der Wände, Tor 2,9–5,9 m in der Hofwand
-  line('Garagenwand', [P(G.W - t, 2.9), P(G.W - t, t), P(t, t), P(t, G.L - t), P(G.W - t, G.L - t), P(G.W - t, 5.9)], true);
-  line('Garagenwand außen', [P(G.W, 2.9), P(G.W, 0), P(0, 0)], true); line('Garagenwand außen', [P(0, G.L), P(G.W, G.L), P(G.W, 5.9)], true);
-  line('Torlaibung', [P(G.W - t, 2.9), P(G.W, 2.9)], true); line('Torlaibung', [P(G.W - t, 5.9), P(G.W, 5.9)], true);
+  // Garage nach Plan: Außenwände, Technikraum, Kammerl, Torführungen, Werkbank und Ausguss
+  { const gi = giGeo(), T = TORE[CFG.ga.tor], A = x => gi.a(x);
+    line('Garagenwand', [P(G.W, gi.bG0), P(G.W, 0), P(0, 0), P(0, G.L), P(G.W, G.L), P(G.W, gi.bG1)], true);
+    line('SO-Wand innen', [P(gi.aS, gi.b0), P(gi.aS, gi.bK0)], true);
+    poly('Technikraum', [P(gi.aTw, 0), P(G.W, 0), P(G.W, gi.bG0), P(gi.aTw, gi.bG0)], true);
+    poly('Kammerl', [P(0, gi.bG1), P(G.W, gi.bG1), P(G.W, G.L), P(0, G.L)], true);
+    poly('Torführung', [P(gi.aH, gi.bG0), P(G.W, gi.bG0), P(G.W, gi.bG0 + T.side), P(gi.aH, gi.bG0 + T.side)], true);
+    poly('Torführung', [P(gi.aH, gi.bG1 - T.side), P(G.W, gi.bG1 - T.side), P(G.W, gi.bG1), P(gi.aH, gi.bG1)], true);
+    const B = benchRect(gi); if (B) poly('Werkbank', [P(A(B.x0), B.b0), P(A(B.x1), B.b0), P(A(B.x1), B.b1), P(A(B.x0), B.b1)], true);
+    const sk = GI.sink, sx = CFG.ga.sinkX; poly('Ausgussbecken', [P(A(sx - sk.w / 2), gi.bG0), P(A(sx + sk.w / 2), gi.bG0), P(A(sx + sk.w / 2), gi.bG0 + sk.d), P(A(sx - sk.w / 2), gi.bG0 + sk.d)], true); }
   { const W0 = WP_LOC; poly('Wärmepumpe', [P(G.W + W0.a0, W0.b0), P(G.W + W0.a1, W0.b0), P(G.W + W0.a1, W0.b1), P(G.W + W0.a0, W0.b1)], true); }
   poly('Kiesbett Wärmepumpe', kiesWP(), false);
   const H = CFG.haus; poly('Haus', [[H.u0, 0], [H.u1, 0], [H.u1, H.v1], [H.u0, H.v1]], true);
@@ -1867,11 +2120,11 @@ function planDrive(mode) { // 'vor' / 'rueck' = einparken; 'ausV' / 'ausR' = aus
   const exit = mode === 'ausV' || mode === 'ausR', noseIn = mode === 'vor' || mode === 'ausV';
   const F = garFrame(), G = F.G, ob = driveObstacles(), t = 0.12;
   for (const o of ob) { const us = o.pts.map(p => p[0]), vs = o.pts.map(p => p[1]); o.bb = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)]; }
-  const bm = 4.4, gap = 0.4;                      // Mitte des Tors, Abstand zur Rückwand
+  const gi = giGeo(), bm = gi.bc + CFG.ga.carOff, gap = CFG.ga.carGap; // Lage im Tesla-Stellplatz der Garage (Tab Garage)
   const thIn = Math.atan2(-F.c[1], -F.c[0]);       // Blick in die Garage (Richtung SO-Wand)
   let x0, y0, th0;
-  if (noseIn) { const a = t + gap + MY.wb + MY.fo; [x0, y0] = F.P(a, bm); th0 = thIn; }
-  else { const a = t + gap + MY.ro; [x0, y0] = F.P(a, bm); th0 = thIn + Math.PI; }
+  if (noseIn) { const a = gi.aS + gap + MY.wb + MY.fo; [x0, y0] = F.P(a, bm); th0 = thIn; }
+  else { const a = gi.aS + gap + MY.ro; [x0, y0] = F.P(a, bm); th0 = thIn + Math.PI; }
   const kmax = 1 / MY.Rmin, KS = [-kmax, -kmax / 2, 0, kmax / 2, kmax], STEP = 0.5, RES = 0.2, NTH = 72;
   const norm = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
   const key = (x, y, th, d) => `${Math.round(x / RES)},${Math.round(y / RES)},${Math.round(norm(th) / (2 * Math.PI / NTH)) % NTH},${d}`;
@@ -1920,7 +2173,7 @@ function planDrive(mode) { // 'vor' / 'rueck' = einparken; 'ausV' / 'ausR' = aus
 const DRIVE_MAT = { f: new THREE.LineBasicMaterial({ color: 0x2e7d4f, transparent: true, opacity: 0.55 }), r: new THREE.LineBasicMaterial({ color: 0xc0602a, transparent: true, opacity: 0.6 }) };
 const MY_T = { B: MY.B, mir: (MY.Bm - MY.B) / 2, L: MY.L, H: MY.H, df: 1.1, dr: 0.9 };
 const DRIVE_CACHE = new Map();
-function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav]); }
+function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav, CFG.ga]); }
 function driveEval(pts, ob) { // kleinste echte Abstände je Hindernis (Wände/Autos/Zaun mit Spiegeln, Beete/Kanten mit Karosserie)
   const best = new Map();
   for (let i = 0; i < pts.length; i += 2) { const q = pts[i], rt = carRect(q.x, q.y, q.th, MY.Bm / 2), rl = carRect(q.x, q.y, q.th, MY.B / 2);
@@ -2407,6 +2660,10 @@ function viewPose(id) {
   if (id === 'vp') return { pos: W(5, 13, 41), tgt: W(-9, 0.8, 15.5), fov: 50 };
   if (id === 'carport') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 11 + c[0] * 7, 5.5, m.v + e[1] * 11 + c[1] * 7), tgt: W(m.u - e[0] * 1.5, 1.8, m.v - e[1] * 1.5), fov: 50 }; }
   if (id === 'garage') return { pos: W(-14.5, 13, 31), tgt: W(-6.5, 0, 20.5), fov: 50 };
+  if (GA_VIEWS.includes(id)) { const F = garFrame(), gi = giGeo(), Q = (x, b) => F.P(gi.a(x), b);
+    if (id === 'gaIn') { const p = Q(gi.Win - 0.15, gi.bG1 - 0.15), t = Q(0.3, gi.bG0 + 0.5); return { pos: W(p[0], 1.85, p[1]), tgt: W(t[0], 0.9, t[1]), fov: 84 }; }
+    if (id === 'gaPlan') { const c = F.P(F.G.W / 2, F.G.L / 2); return { pos: W(c[0], 26, c[1] - 0.05), tgt: W(c[0], 0, c[1]), fov: 22 }; }
+    const p = Q(gi.Win / 2, F.G.L + 3.2), t = Q(gi.Win / 2, gi.bG0); return { pos: W(p[0], 1.9, p[1]), tgt: W(t[0], 1.7, t[1]), fov: 62 }; }
   if (id === 'park') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 7.5 + c[0] * 2.5, 6.5, m.v + e[1] * 7.5 + c[1] * 2.5), tgt: W(m.u - c[0] * 0.3, 0.6, m.v - e[1] * 0.3), fov: 50 }; }
   if (id === 'laub') return { pos: W(-6.0, H.floor0 + 2.74 + CFG.eyeStand, 10.95), tgt: W(-15.5, 1.6, 17.5), fov: 66 };
   if (id === 'bad') return { pos: W(-8.84, H.floor0 + CFG.eyeStand, H.v1 - 0.6), tgt: W(-8.84, 1.5, 16), fov: 70 };
@@ -2427,7 +2684,7 @@ function viewPose(id) {
   return null;
 }
 function setView(id) {
-  ST.view = id;
+  ST.view = id; applyGaCut();
   ovEl.querySelectorAll('#views .chip[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === id)));
   let P;
   if (id === 'plan') P = { pos: W(2.2, 80, 2.95), tgt: W(2.2, 0, 3), fov: 22 };   // Draufsicht: steil von oben, enger Blickwinkel
@@ -2923,12 +3180,12 @@ function renderVP() {
 const AS_VP = (() => {
   const H = CFG.haus, G = () => CFG.vp.garage, P = () => CFG.vp.pav, N = () => CFG.vp.nb;
   return [
-    ['v-gv0', 'Nebengebäude: Hausfront bis Giebel (m, Karte 5,4)', 'p', () => G().v0 - H.v1, (x) => { G().v0 = H.v1 + x; }, 0.05, 2, 12],
-    ['v-gL', 'Nebengebäude: Länge (m, aus Karte: Giebel bis Straße 7,3)', 'p', () => G().L, (x) => { G().L = x; }, 0.05, 3, 14],
-    ['v-gg', 'Nebengebäude: Abstand zur Grenze SO (m)', 'm', () => G().gap, (x) => { G().gap = x; }, 0.05, 0, 3],
-    ['v-gB', 'Nebengebäude: Breite (m)', 'g', () => G().W, (x) => { G().W = x; }, 0.05, 3, 9],
-    ['v-ge', 'Nebengebäude: Traufhöhe (m)', 'g', () => G().eave, (x) => { G().eave = Math.min(x, G().ridge - 0.3); }, 0.05, 2, 4],
-    ['v-gr', 'Nebengebäude: Firsthöhe (m)', 'g', () => G().ridge, (x) => { G().ridge = Math.max(x, G().eave + 0.3); }, 0.05, 3, 7],
+    ['v-gv0', 'Garage: Hausfront bis Giebel (m, Plan 5,2)', 'p', () => G().v0 - H.v1, (x) => { G().v0 = H.v1 + x; }, 0.05, 2, 12],
+    ['v-gL', 'Garage: Länge außen (m, Plan 8,33)', 'p', () => G().L, (x) => { G().L = x; }, 0.05, 3, 14],
+    ['v-gg', 'Garage: Abstand zur Grenze SO (m, Plan 0,5)', 'p', () => G().gap, (x) => { G().gap = x; }, 0.05, 0, 3],
+    ['v-gB', 'Garage: Breite außen (m, Plan 6,00)', 'p', () => G().W, (x) => { G().W = x; }, 0.05, 3, 9],
+    ['v-ge', 'Garage: Unterkante Dachschalung an der Außenwand (m, aus Schnitt)', 'p', () => G().eave, (x) => { G().eave = Math.min(x, G().ridge - 0.3); }, 0.05, 2, 4],
+    ['v-gr', 'Garage: Unterkante Dachschalung am First (m, DN 26°)', 'p', () => G().ridge, (x) => { G().ridge = Math.max(x, G().eave + 0.3); }, 0.05, 3, 7],
     ['v-pa', 'Pavillon: Mitte ab Hausecke Nord (m, negativ = Richtung Nachbar NW)', 'g', () => P().u - H.u0, (x) => { P().u = H.u0 + x; }, 0.05, -4, 2],
     ['v-pb', 'Pavillon: Mitte vor Hausfront (m)', 'g', () => P().v - H.v1, (x) => { P().v = H.v1 + x; }, 0.05, 2, 20],
     ['v-pd', 'Pavillon: Durchmesser (m)', 'g', () => 2 * P().r, (x) => { P().r = x / 2; }, 0.05, 1, 3.5],
@@ -2981,6 +3238,7 @@ panelEl.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click'
   panelEl.querySelectorAll('.tabpane').forEach(p => { p.hidden = p.id !== b.getAttribute('aria-controls'); });
   const was = ST.tab; ST.tab = b.id;
   if (b.id === 't-vp') renderVP();
+  if (b.id === 't-ga') { renderGa(); if (!GA_VIEWS.includes(ST.view)) setView('gaIn'); }
   if ((was === 't-vp') !== (b.id === 't-vp')) rebuildSight();
 }));
 $('vz-typ').addEventListener('change', (e) => { CFG.vp.zaun.typ = e.target.value; buildVorplatz(); rebuildSight(); renderVPFields(); renderVPCov(); renderVPNotes(); save(); });
@@ -3011,6 +3269,79 @@ $('b1-reset').onclick = () => { const bed = VP.beete.find(b => b.id === 'B1').pt
 $('vpPlan').onclick = () => setView('vpPlan'); $('vpOver').onclick = () => setView('vp');
 $('vpSp').innerHTML = Object.entries(SPECIES).map(([k, sp]) => `<option value="${k}">${sp.name}</option>`).join(''); $('vpSp').value = 'hecke';
 $('vpAdd').onclick = () => { const n = ST.plants.filter(isVP).length, p = mk($('vpSp').value, -15.9, 12.2 + (n % 4) * 1.2); ST.plants.push(p); ST.sel = p.id; rebuildPlants(); afterEdit(); toast('Pflanze ' + ST.plants.length + ' eingefügt. In der Draufsicht Hof verschieben.'); };
+// ---------- Tab Garage ----------
+const GA_F = {
+  gaTorF: [['torH', 'Lichte Torhöhe (m)', 'n', 0.05, 1.9, 2.7, 'g'], ['loft', 'Lagerboden über dem Auto', 'c'], ['loftZ', 'Lagerboden Unterkante (m)', 'n', 0.05, 1.9, 2.8]],
+  gaCarF: [['car', 'Auto zeigen', 'c'], ['carRev', 'Einparken', 's', [[true, 'rückwärts, Front zum Tor'], [false, 'vorwärts, Front zur Rückwand']]], ['carGap', 'Abstand zur Rückwand (m)', 'n', 0.05, 0, 1.2],
+    ['carOff', 'Seitlich aus der Tormitte (m, + = Richtung Kammerl)', 'n', 0.05, -0.9, 0.9], ['doors', 'Türen so weit wie möglich öffnen', 'c'], ['heck', 'Heckklappe offen', 'c']],
+  gaWbF: [['wb', 'Werkbank', 's', [['kammer', 'an der Kammerlwand'], ['technik', 'an der Technikwand'], ['rueck', 'an der Rückwand'], ['aus', 'keine']]], ['wbEnd', 'Lage an der Wand', 's', [['hinten', 'zur Rückwand'], ['vorne', 'zum Tor']]],
+    ['wbSlide', 'mit Schiebetisch (4,22 m)', 'c'], ['sinkX', 'Ausguss: Mitte ab Innenkante Hofwand (m)', 'n', 0.05, 0.3, 3.5, 'g'], ['wbxX', 'Wallbox: Mitte ab Innenkante Hofwand (m)', 'n', 0.05, 0.2, 3.6]],
+};
+function gaChanged() { buildVorplatz(); renderGa(); save(); }
+function renderGaFields() {
+  for (const [id, defs] of Object.entries(GA_F)) {
+    $(id).innerHTML = defs.map(([k, l, t, a, b, c, src]) => {
+      const fid = 'ga-' + k, tag = src ? ` <span class="src ${src}">${SRC[src]}</span>` : '';
+      if (t === 'c') return `<div class="field"><label class="small"><input type="checkbox" id="${fid}" style="accent-color:var(--accent)"${CFG.ga[k] ? ' checked' : ''}> ${l}</label></div>`;
+      if (t === 's') return `<div class="field"><label class="glbl" for="${fid}">${l}</label><select id="${fid}">${a.map(([v, n]) => `<option value="${v}"${String(CFG.ga[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
+      return `<div class="field"><label class="glbl" for="${fid}">${l}${tag}</label><input type="number" id="${fid}" step="${a}" min="${b}" max="${c}" value="${CFG.ga[k].toFixed(2)}"></div>`;
+    }).join('');
+    for (const [k, , t, , b, c] of defs) $('ga-' + k).onchange = (e) => {
+      if (t === 'c') CFG.ga[k] = e.target.checked;
+      else if (t === 's') CFG.ga[k] = typeof CFG.ga[k] === 'boolean' ? e.target.value === 'true' : e.target.value;
+      else { const x = parseFloat(e.target.value); if (isFinite(x)) CFG.ga[k] = Math.max(b, Math.min(c, x)); e.target.value = CFG.ga[k].toFixed(2); }
+      gaChanged();
+    };
+  }
+  $('gaTor').innerHTML = Object.entries(TORE).map(([k, t]) => `<button data-t="${k}" aria-pressed="${CFG.ga.tor === k}">${t.short}</button>`).join('');
+  $('gaTor').querySelectorAll('button').forEach(b => b.onclick = () => { CFG.ga.tor = b.dataset.t; $('gaTor').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); gaChanged(); });
+}
+function renderGa() {
+  const f2 = x => fmt(x, 2), pill = (ok, t) => `<span class="pill ${ok}">${t}</span>`, C = CFG.ga, gi = giGeo();
+  // Vergleich der drei Tore
+  const R = Object.keys(TORE).map(gateCalc), th = R.map(r => `<th${r.typ === C.tor ? ' style="text-decoration:underline"' : ''}>${r.T.short}</th>`).join('');
+  const row = (l, f) => `<tr><td>${l}</td>${R.map(r => `<td class="n">${f(r)}</td>`).join('')}</tr>`;
+  $('gaTorTab').innerHTML = `<tr><th></th>${th}</tr>` +
+    row('Platz neben der Öffnung je Seite (Plan: 0 cm)', r => `${Math.round(r.T.side * 100)} cm`) +
+    row('Lichte Durchfahrt, Tor in der Öffnung', r => `${f2(r.clearW)} m`) +
+    row(`Sturz nötig / vorhanden (ca. ${f2(R[0].sturzHave)} m)`, r => `${f2(r.T.sturz)} m ${r.sturzOk ? pill('ok', 'passt') : pill('bad', 'zu wenig')}`) +
+    row('Offenes Tor belegt die Decke bis', r => `${f2(r.occ)} m ab Hofwand`) +
+    row(`Lagerboden ab ${f2(C.loftZ)} m Höhe`, r => r.depth > 0.3 ? `${fmt(r.area, 1)} m²<br><span class="small muted">ab ${f2(r.x0)} m, ${f2(r.depth)} m tief</span>` : '–') +
+    row('davon mit mind. 1 m Kopfhöhe', r => `${fmt(r.a1, 1)} m²`) +
+    row('Höchste Stelle über dem Lagerboden', r => `${f2(r.hmax)} m`);
+  const g0 = R.find(r => r.typ === C.tor);
+  $('gaTorNote').innerHTML = `${TORE[C.tor].name}. ` + (C.tor === 'sek' ? 'Blatt, Laufschienen und Deckenantrieb liegen bis ca. ' + f2(g0.occ) + ' m tief knapp unter der Torhöhe. Ein Lagerboden darunter geht erst dahinter.' :
+    C.tor === 'dach' ? 'Das Blatt läuft unter den Sparren hoch. Darunter bleibt Platz für einen Lagerboden, oben ist es aber flacher. Antrieb als Wellenantrieb seitlich (Annahme), keine Deckenschiene.' :
+    'Nur der Wickel über der Öffnung (Ø ca. ' + f2(rollD(C.torH)) + ' m) und die Seitenführungen. Die Decke bleibt frei für einen Lagerboden fast über die ganze Tiefe.') +
+    ' Laut Plan schließen Technik- und Kammerlwand bündig an die Öffnung an, es gibt also keinen Platz neben der Öffnung. Das Tor muss deshalb in die Öffnung, die Durchfahrt wird schmaler.';
+  // Auto
+  const K = gaCarCalc(), side = (nm, s) => { const r = RATE(s.gMin); return `<tr><td>${nm}<br><span class="small muted">engste Stelle: ${s.who || '–'}</span></td><td class="n">${f2(s.gMin)} m ${pill(r[1], r[0])}<br><span class="small muted">Tür vorn ${Math.round(s.front)}°, hinten ${Math.round(s.rear)}°</span></td></tr>`; };
+  const heck = C.loft && isFinite(K.heckLoft) ? `${f2(K.heckLoft)} m Luft zum Lagerboden ${K.heckLoft >= 0.05 ? pill('ok', 'passt') : pill('bad', 'stößt an')}` : (isFinite(K.heckGate) ? `${f2(K.heckGate)} m Luft zum Tor ${K.heckGate >= 0.05 ? pill('ok', 'passt') : pill('bad', 'stößt an')}` : 'nichts darüber');
+  $('gaCarTab').innerHTML = `<tr><th>Model Y (${fmt(MY.L, 2)} × ${fmt(MY.B, 2)} m, mit Spiegeln ${fmt(MY.Bm, 2)} m)</th><th></th></tr>` +
+    `<tr><td>Platz zwischen Auto und Tor</td><td class="n">${f2(K.front)} m</td></tr>` +
+    `<tr><td>Abstand zur Rückwand${C.carRev ? ' (Heckklappe braucht ca. 0,30 m)' : ''}</td><td class="n">${f2(C.carGap)} m ${C.carRev && C.carGap < GI.heckS ? pill('warn', 'Klappe knapp') : ''}</td></tr>` +
+    side('Fahrerseite (' + (C.carRev ? 'Technikwand' : 'Kammerlwand') + ')', K.driver) + side('Beifahrerseite (' + (C.carRev ? 'Kammerlwand' : 'Technikwand') + ')', K.pass) +
+    `<tr><td>Heckklappe offen (${fmt(GI.heckH, 2)} m, geschätzt)</td><td class="n">${heck}</td></tr>` +
+    `<tr><td>Ladekabel Wallbox bis Ladeanschluss (hinten links)</td><td class="n">ca. ${fmt(K.cable, 1)} m</td></tr>` +
+    `<tr><td>Überschneidungen</td><td class="n">${K.hits.length ? pill('bad', [...new Set(K.hits)].join(', ')) : pill('ok', 'keine')}</td></tr>`;
+  // Werkbank
+  const B = benchCalc();
+  $('gaWbInfo').innerHTML = !B ? 'Keine Werkbank gewählt.' : `Werkbank ${f2(B.B.L)} × ${f2(GI.wbD)} m ${B.B.where}, ${f2(B.B.x0)}–${f2(B.B.x1)} m ab Hofwand. ` +
+    (B.issues.length ? pill('bad', B.issues.join('; ')) : pill('ok', 'passt')) + (K.hits.includes('Werkbank') ? ' ' + pill('bad', 'überschneidet sich mit dem Auto') : '') +
+    ` Ausguss und Wasseranschluss an der Technikwand sind fest, die Lage ist geschätzt. Die Wallbox ist verschiebbar.`;
+  $('gaOpen').innerHTML = [
+    `Lichte Torhöhe und Höhe bis Unterkante Sparren innen an der Hofwand (jetzt ${f2(C.torH)} m und ca. ${f2(gi.xC(0))} m angenommen). Davon hängt ab, welches Tor passt.`,
+    'Platz neben der Öffnung innen, links und rechts (laut Plan 0 cm).',
+    `Wasseranschluss für den Ausguss: Mitte ab Innenkante Hofwand und Höhe (jetzt ${f2(C.sinkX)} m geschätzt).`,
+    `Innenbreite der Garage (Plan 5,52 m; die Kammerl aus dem Planer ergeben ${f2(gi.Win)} m).`,
+    'Sparren: Querschnitt und Abstand (angenommen 10 × 18 cm, alle 80 cm).',
+    `Model Y: Höhe mit offener Heckklappe (angenommen ${fmt(GI.heckH, 2)} m) und die Außenmaße aus Fahrzeugschein oder Handbuch.`,
+    'Türen der Kammerl: im Grundriss je 0,60 m neben der Trennwand, in der Ansicht Süd anders. Bitte bestätigen.',
+  ].map(t => `<li>${t}</li>`).join('');
+}
+$('gaV1').onclick = () => setView('gaIn');
+$('gaV2').onclick = () => setView('gaPlan');
+$('gaV3').onclick = () => setView('gaCut');
 $('views').innerHTML = VIEWS.map(v => `<button class="chip" data-v="${v.id}" aria-pressed="false">${v.name}</button>`).join('') + '<button class="chip" id="plToggle" aria-pressed="false">Pflanzen ausblenden</button>';
 $('views').querySelectorAll('.chip[data-v]').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
 $('plToggle').onclick = () => { plantGrp.visible = !plantGrp.visible; $('plToggle').setAttribute('aria-pressed', String(!plantGrp.visible)); $('plToggle').textContent = plantGrp.visible ? 'Pflanzen ausblenden' : 'Pflanzen einblenden'; req(); };
@@ -3036,7 +3367,7 @@ placeRoot();
 renderVariantSelect();
 buildTerrain(); buildWinLabels(); buildHouseNb(); buildContext(); buildSite(); buildVorplatz(); buildCtxTrees(); drawGround();
 rebuildPlants(); rebuildSight(); updateSun();
-renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderVP();
+renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderVP(); renderGaFields(); renderGa();
 applyLabels();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawGround(); buildWinLabels(); buildHouseNb(); buildVorplatz(); rebuildPlants(); applyLabels(); });
 
@@ -3052,6 +3383,6 @@ return {
   walkGround, walkBlocked,
   walkStart() { return { x: -9.6 + OFF_X, y: 29.6, look: -95 }; },
   terrace() { const T = CFG.terrasse; return { x0: T.uA + OFF_X, x1: T.over - T.curb + OFF_X, y0: -T.depth + T.curb, y1: 0, z: T.top - T.fill - CFG.haus.floor0 }; },
-  debug: { planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
+  debug: { gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
 };
 };
