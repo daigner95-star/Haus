@@ -16,7 +16,7 @@ const CFG = {
   // Grenzen aus dem Aufmaß des Vermessers (16.01.2024), umgerechnet auf die Südecke des Neubaus
   boundary: [[0.71, 30.17], [1.59, 7.99], [5.33, 7.63], [5.34, -1.78], [5.40, -11.29]], // Grenze zum Nachbarn
   parcel: [[-16.35, 32.53], [-11.71, 31.92], [-12.43, 30.64], [0.71, 30.17], [1.59, 7.99], [5.33, 7.63], [5.34, -1.78], [5.40, -11.29], [4.95, -11.20], [-16.83, -7.46], [-16.66, 6.24], [-16.42, 25.16]],
-  haus: { u0: -13.54, u1: 0, v0: 0, v1: 9.60, floor0: 0.25, og: 2.78, dg: 5.54, eave: 6.70, ridge: 9.04, ohEave: 1.4, ohGable: 0.9 },
+  haus: { u0: -13.54, u1: 0, v0: 0, v1: 9.60, floor0: 0.18, og: 2.78, dg: 5.54, eave: 6.70, ridge: 9.04, ohEave: 1.4, ohGable: 0.9 },  // floor0 = FFB EG über dem Boden am Südost-Giebel = Alu-Leiste der Schiebetür (barrierefrei): 12 + 6 cm (Meterstab)
   winOG: [
     { id: 'OG1', name: 'OG-Fenster 1', room: 'Wohnen, gartenseitig', v0: 1.778, v1: 2.793 },
     { id: 'OG2', name: 'OG-Fenster 2', room: 'Wohnen, Mitte', v0: 4.293, v1: 5.308 },
@@ -50,7 +50,6 @@ const CFG = {
     rail: 0.88,     // OK Handlauf über OK Balken (Meterstab)
     sideRail: 2.1,  // Länge des seitlichen Geländers ab Ecke Süd (Meterstab)
     board: 1.15,    // Hausecke → Ende Betonbalken (Foto; im Aufmaß endet der Mauerrücksprung an derselben Stelle)
-    door: 0.06,     // geplante Terrassenhöhe = Alu-Leiste an der Schiebetür, über OK Betonbalken (Meterstab)
     fall: 0.02,     // Gefälle des Terrassenbelags von der Hauswand zum Hang
   },
   survey: { beam: 746.30 }, // OK Betonbalken in m ü. NHN: Mauerfuß an der Ecke Süd 744,64 (Aufmaß) + 1,65 m (Meterstab)
@@ -85,8 +84,8 @@ const CFG = {
     on: true,
     w: 0.80,       // Laufbreite
     side: 0.05,    // Abstand zur Terrassenmauer
-    s: 0.18,       // Ziel-Steigung; die tatsächliche ergibt sich aus Gesamthöhe / Zahl der Stufen
-    a: 0.27,       // Auftritt in der Lauflinie (Mitte); Platte 3 cm tiefer (Überstand)
+    s: 0.16,       // Ziel-Steigung: wählt die Zahl der Stufen; tatsächlich Gesamthöhe / Zahl. Der Auftritt folgt aus dem Verlauf
+                   // (geplant waren 18 / 27; auf dem alten Verlauf ergäbe das 33 cm Auftritt und 69 cm Schrittmaß)
     r: 1.2,        // Bogenradius der Lauflinie
     pod: 1.15,     // Tiefe des oberen Podests ab Hauswand (= Breite des Zugangs von der Terrasse)
     pz: -0.11,     // Podest an der Treppenkante über OK Betonbalken (−0,11: 26 × 18 cm bis zur Ebene am Bach, bündig mit dem Giebelboden)
@@ -265,7 +264,7 @@ function boundaryUAt(v) { // u der Grenze zum Nachbarn auf Höhe v (oberhalb des
 function kalkU0() { return CFG.terrasse.over + 0.05 + CFG.kalk.gap; }
 function kalkV() { return Math.max(CFG.kalk.v, -CFG.terrasse.depth + 0.3); } // Vorderkante Mauer 1
 // Geplanter Terrassenbelag (Modellhöhe): an der Hauswand auf Höhe der Alu-Leiste, mit Gefälle zum Hang
-function terrLevel(v) { const T = CFG.terrasse; return T.top + T.door - T.fall * Math.max(0, -v); }
+function terrLevel(v) { return CFG.haus.floor0 - CFG.terrasse.fall * Math.max(0, -v); } // FFB EG = Alu-Leiste (Schiebetür barrierefrei)
 function podDepth() { return Math.max(0.8, Math.min(CFG.stair.pod, CFG.terrasse.depth - 0.5)); }
 // Oberes Podest: Höhe an der Treppenkante, bezogen auf OK Betonbalken; es fällt wie der Belag mit 2 % zur Treppe
 function podTop() { return CFG.terrasse.top + CFG.stair.pz; }
@@ -435,12 +434,12 @@ function groundNat0(u, v) {
 
 // ---- Geplante Treppe: folgt dem bestehenden Weg mit seinem Bogen ----
 // Achse: Podestkante → Knick des alten Wegs (v = -4,55) → schräg nach Westen → Wegende am Grillplatz → Ebene am Bach.
-// Die Knicke sind mit dem Bogenradius ausgerundet. Alle Stufen sind gleich hoch; an den Bögen liegen Podeste auf der
-// Höhe, die der bestehende Weg dort laut Aufmaß hat.
+// Die Knicke sind mit dem Bogenradius ausgerundet. Alle Stufen sind gleich hoch; im ersten Bogen Wendelstufen wie bei der
+// alten Treppe, am Fuß von Mauer 4 bleibt der Weg auf seiner Höhe laut Aufmaß.
 const STAIR_KINK_V = -4.55, STAIR_ROUTE = [[-1.9, -6.6], [-4.35, -6.7], [-4.35, -7.95]];
 let _spKey = '', _sp = null;
 function stairPlan(nFix) { // nFix: Zahl der Steigungen vorgeben (Vergleich), sonst aus der Stufenhöhe
-  const S = CFG.stair, T = CFG.terrasse, key = JSON.stringify([S, T, CFG.survey]);
+  const S = CFG.stair, T = CFG.terrasse, key = JSON.stringify([S, T, CFG.survey, CFG.haus.floor0]);
   if (!nFix && key === _spKey) return _sp;
   const u0 = T.over + 0.05 + S.side, u1 = u0 + S.w, uc = (u0 + u1) / 2, top = podTop(), vTop = -podDepth(), H0 = h0();
   const nodes = [[uc, vTop], [uc, STAIR_KINK_V], ...STAIR_ROUTE], path = [], arcs = [];
@@ -460,34 +459,28 @@ function stairPlan(nFix) { // nFix: Zahl der Steigungen vorgeben (Vergleich), so
   line(cur, nodes[nodes.length - 1]);
   const L = path[path.length - 1].s, end = nodes[nodes.length - 1];
   const bot = surveyH(end[0], end[1]) - H0, H = Math.max(0.3, top - bot), n = nFix || Math.max(2, Math.round(H / S.s)), s = H / n;
-  // Podeste an den Bögen. Ausgangspunkt: so viele Steigungen, dass die Höhe des bestehenden Wegs am Knick getroffen wird.
-  // Dann je Podest eine Steigung mehr oder weniger, wenn die Läufe dadurch vor den Bögen enden. Die Stufen werden neu
-  // gebaut, die Höhe des Wegs zählt am ersten Bogen wenig, am Fuß von Mauer 4 (zweiter Bogen, Wegende) dreifach.
-  const nL = nodes.length - 2, hp = nodes.slice(1, -1).map(q => surveyH(q[0], q[1]) - H0), WGT = [1, 3, 3];
-  const layout = (ks) => {
-    const steps = []; let sp = 0, li = 0;
-    for (let i = 1; i < n; i++) {
-      const land = i === ks[li], len = land ? Math.max(0.8, arcs[li].s1 + 0.1 - sp) : S.a; if (land) li++;
-      steps.push({ i, z: top - i * s, s0: sp, s1: sp + len, land }); sp += len;
-    }
-    return { steps, sp };
-  };
-  const k0 = []; let last = 0;
-  for (let j = 0; j < nL; j++) { const k = Math.max(last + 1, Math.min(n - (nL - j), Math.round((top - hp[j]) / s))); k0.push(k); last = k; }
-  let best = null;
-  for (let c = 0; c < 3 ** nL; c++) {
-    const ks = k0.map((k, j) => k + (Math.floor(c / 3 ** j) % 3) - 1);
-    if (ks[0] < 1 || ks[nL - 1] > n - 1 || ks.some((k, j) => j && k <= ks[j - 1])) continue;
-    const { steps, sp } = layout(ks), lands = steps.filter(t => t.land);
-    let score = 5 * Math.max(0, sp - L);
-    for (let j = 0; j < nL; j++) score += WGT[j] * Math.abs(top - ks[j] * s - hp[j]) + 5 * Math.max(0, lands[j].s0 - arcs[j].s0 - 0.03);
-    if (!best || score < best.score - 1e-9) best = { score, ks, steps, sp };
+  // Verlauf der bestehenden Treppe: Lauf A vom Podest bis zum Weg am Fuß von Mauer 4, im ersten Bogen mit Wendelstufen
+  // (keilförmig); Weg B an Mauer 4 entlang mit wenigen Stufen auf der Höhe des heutigen Wegs; Lauf C mit Fächerstufen am
+  // Wegende hinunter auf die Ebene am Bach. Alle Steigungen gleich hoch. Der Auftritt in der Lauflinie ergibt sich aus der
+  // Länge von Lauf A, Lauf C hat denselben Auftritt.
+  const hp = nodes.slice(1, -1).map(q => surveyH(q[0], q[1]) - H0);       // Höhe heute: [Bogen 1, Wegbeginn, Wegende]
+  const kA = Math.max(3, Math.min(n - 3, Math.round((top - hp[1]) / s)));
+  const kB = Math.max(0, Math.min(n - kA - 2, Math.round((hp[1] - hp[2]) / s))), kC = n - kA - kB;
+  const sL = arcs[1].s0, a = sL / (kA - 1);                                 // Lauf A endet, wo der Weg beginnt
+  let sC0 = L - (kC - 1) * a, aC = a;                                        // erste Fächerstufe; die letzte Steigung sitzt am Achsende
+  if (sC0 < sL + 0.4 * (kB + 1)) { sC0 = sL + 0.4 * (kB + 1); aC = (L - sC0) / Math.max(1, kC - 1); }
+  const steps = [], pB = (sC0 - sL) / (kB + 1);
+  for (let i = 1; i < n; i++) {
+    let s0, s1, land = false;
+    if (i < kA) { s0 = (i - 1) * a; s1 = i * a; }
+    else if (i <= kA + kB) { s0 = sL + (i - kA) * pB; s1 = s0 + pB; land = true; }
+    else { s0 = sC0 + (i - kA - kB - 1) * aC; s1 = s0 + aC; }
+    steps.push({ i, z: top - i * s, s0, s1, land });
   }
-  const { ks, steps, sp } = best;
-  const slack = L - sp; // Rest der Achse: dem letzten Podest zuschlagen, damit die letzte Stufe am Wegende sitzt
-  if (slack > 0) { let hit = false; for (const st of steps) { if (hit) { st.s0 += slack; st.s1 += slack; } else if (st.i === ks[ks.length - 1]) { st.s1 += slack; hit = true; } } }
+  const ks = [kA, kA + kB], sp = steps.length ? steps[steps.length - 1].s1 : 0;
+  const slack = L - sp;
   const us = path.map(q => q.u), vs = path.map(q => q.v);
-  const plan = { u0, u1, uc, top, vTop, bot, H, n, s, ks, steps, path, arcs, nodes, L, slack, sEnd: steps.length ? steps[steps.length - 1].s1 : 0,
+  const plan = { u0, u1, uc, top, vTop, bot, H, n, s, a, aC, kA, kB, kC, sL, sC0, hp, ks, steps, path, arcs, nodes, L, slack, sEnd: sp,
     bb: [Math.min(...us) - 1.2, Math.max(...us) + 1.2, Math.min(...vs) - 1.2, Math.max(...vs) + 1.2] };
   if (!nFix) { _spKey = key; _sp = plan; }
   return plan;
@@ -523,27 +516,29 @@ function groundH(u, v) {
   return q.d > S.w / 2 + 0.3 ? g : Math.min(g, stairZ(P, q.s + 0.27) - 0.06);
 }
 function stairChecks() {
-  const S = CFG.stair, K = CFG.kalk, P = stairPlan(), sm = 2 * P.s + S.a, H0 = h0(), hw = S.w / 2;
+  const S = CFG.stair, K = CFG.kalk, P = stairPlan(), sm = 2 * P.s + P.a, H0 = h0(), hw = S.w / 2;
   const lv = (ok, warn) => ok ? 'ok' : (warn ? 'warn' : 'bad');
-  let maxFill = 0, iFill = 0, maxCut = 0, iCut = 0, inner = Infinity;
+  let maxFill = 0, iFill = 0, maxCut = 0, iCut = 0, inner = Infinity, outer = 0;
   for (const st of P.steps) {
     const m = stairAt(P, (st.s0 + st.s1) / 2), d = st.z - groundNat(m.u, m.v); // + = Trittfläche über dem Gelände laut Aufmaß
     if (d > maxFill) { maxFill = d; iFill = st.i; }
     if (-d > maxCut) { maxCut = -d; iCut = st.i; }
-    if (!st.land) { const a = stairAt(P, st.s0), b = stairAt(P, st.s1); for (const sg of [-1, 1]) inner = Math.min(inner, Math.hypot(b.u - sg * b.tv * hw - (a.u - sg * a.tv * hw), b.v + sg * b.tu * hw - (a.v + sg * a.tu * hw))); }
+    if (!st.land) { const a = stairAt(P, st.s0), b = stairAt(P, st.s1); for (const sg of [-1, 1]) { const e = Math.hypot(b.u - sg * b.tv * hw - (a.u - sg * a.tv * hw), b.v + sg * b.tu * hw - (a.v + sg * a.tu * hw)); inner = Math.min(inner, e); outer = Math.max(outer, e); } }
   }
   const cuts = [0, ...P.ks, P.n], flight = Math.max(...cuts.slice(1).map((k, i) => k - cuts[i])), clear = K.gap - S.side - S.w;
-  const lands = P.steps.filter(t => t.land).map((t, j) => ({ i: t.i, len: t.s1 - t.s0, plan: t.z + H0, ist: surveyH(P.nodes[j + 1][0], P.nodes[j + 1][1]) }));
+  const inArc = (t, A) => A && t.s1 > A.s0 + 0.02 && t.s0 < A.s1 - 0.02, tr = P.steps.filter(t => !t.land);
+  const way = [{ name: 'Weg an Mauer 4, Anfang', i: P.kA, plan: P.top - P.kA * P.s + H0, ist: P.hp[1] + H0 }, { name: 'Weg an Mauer 4, Ende', i: P.kA + P.kB, plan: P.top - (P.kA + P.kB) * P.s + H0, ist: P.hp[2] + H0 }];
   return {
     sm, smL: lv(sm >= 0.61 && sm <= 0.65, sm >= 0.59 && sm <= 0.67),
     sL: lv(P.s >= 0.14 && P.s <= 0.185, P.s >= 0.12 && P.s <= 0.195),
-    aL: lv(S.a >= 0.26, S.a >= 0.23),
-    inner, innerL: lv(inner >= 0.18, inner >= 0.10),
+    aL: lv(P.a >= 0.26 && P.a <= 0.36, P.a >= 0.23 && P.a <= 0.40), aC: P.aC,
+    inner, outer, innerL: lv(inner >= 0.18, inner >= 0.10),
     slack: P.slack, fitL: lv(P.slack >= -0.05, P.slack >= -0.4),
-    flight, flightL: lv(flight <= 18, flight <= 21),
+    flight, flightL: lv(flight <= 18, flight <= 25),
     clear, wL: lv(clear >= 0.02 && S.w >= 0.8, clear >= 0 && S.w >= 0.6),
     maxFill, iFill, maxCut, iCut, podFill: P.top - groundNat(P.uc, P.vTop + 0.3),
-    lands, treads: P.steps.filter(t => !t.land).length, margins: flightMargins(P),
+    way, wayDev: Math.max(...way.map(w => Math.abs(w.plan - w.ist))), treads: tr.length, wind1: tr.filter(t => inArc(t, P.arcs[0])).length, wind3: tr.filter(t => inArc(t, P.arcs[2])).length,
+    pathLen: P.sC0 - P.sL,
     ...podChecks(P),
   };
 }
@@ -551,7 +546,7 @@ function stairChecks() {
 function stepL(d) { const x = Math.abs(d); return x <= 0.015 || (x >= 0.10 && x <= 0.19) ? 'ok' : (x <= 0.04 || x <= 0.36 ? 'warn' : 'bad'); } // bündig oder eine Stufe
 function podChecks(P, top = P.top) {
   const T = CFG.terrasse, lv = (ok, warn) => ok ? 'ok' : (warn ? 'warn' : 'bad'), pd = podDepth();
-  const door = T.top + T.door, podIn = top + T.fall * pd;                   // Podest an der Hauswand (gleiche Neigung wie der Belag)
+  const door = CFG.haus.floor0, podIn = top + T.fall * pd;                   // Podest an der Hauswand (gleiche Neigung wie der Belag)
   const dTer = terrLevel(-pd) - top;                                        // + = Stufe von der Terrasse hinunter aufs Podest
   const gNow = groundNat((T.over + kalkU0()) / 2, 0.9), gStep = podIn - gNow; // + = Podest über dem heutigen Giebelboden
   const end = P.nodes[P.nodes.length - 1], prev = P.nodes[P.nodes.length - 2], L = Math.hypot(end[0] - prev[0], end[1] - prev[1]);
@@ -563,21 +558,16 @@ function podChecks(P, top = P.top) {
     podD: pd, podL: lv(pd >= 1.0, pd >= 0.9), free, freeL: lv(free >= 1.0, free >= 0.6), pass, passL: lv(pass >= 0.9, pass >= 0.7),
   };
 }
-// Läufe zwischen den Podesten: + = der letzte Tritt endet so weit vor dem Bogen, − = Tritte reichen in den Bogen (keilförmig)
-function flightMargins(P) { return P.steps.filter(t => t.land).map((t, j) => P.arcs[j] ? P.arcs[j].s0 - t.s0 : 0); }
-// Vergleich: Podesthöhe für genau die Ziel-Steigung bei n Stufen (Austritt unten fest), mit den Anschlüssen oben
+// Vergleich: Zahl der Steigungen bei gleicher Podesthöhe; Auftritt aus der Länge des Verlaufs
 function stairOptions() {
-  const S = CFG.stair, T = CFG.terrasse, P0 = stairPlan(), out = [], n0 = Math.round(P0.H / S.s);
-  const save = S.pz;
-  for (let n = n0 - 2; n <= n0 + 2; n++) {
-    if (n < 2) continue;
-    S.pz = Math.round((P0.bot + n * S.s - T.top) * 100) / 100;              // auf cm gerundet, wie gebaut
-    const P = stairPlan(n), C = podChecks(P), M = flightMargins(P);
-    const flight = Math.max(...[...P.ks, P.n].map((k, i, a) => k - (i ? a[i - 1] : 0)));
-    out.push({ n, pz: S.pz, top: P.top, s: P.s, dTer: C.dTer, dTerL: C.dTerL, gStep: C.gStep, gL: C.gL, mMin: Math.min(...M), flight,
-      fitL: Math.min(...M) >= -0.05 ? 'ok' : (Math.min(...M) >= -0.3 ? 'warn' : 'bad'), cur: Math.abs(save - S.pz) < 0.005 });
+  const P0 = stairPlan(), out = [];
+  for (let n = P0.n - 3; n <= P0.n + 3; n++) {
+    if (n < 8) continue;
+    const P = stairPlan(n), sm = 2 * P.s + P.a, dev = Math.max(Math.abs(P.top - P.kA * P.s - P.hp[1]), Math.abs(P.top - (P.kA + P.kB) * P.s - P.hp[2]));
+    out.push({ n, s: P.s, a: P.a, sm, kA: P.kA, dev, cur: n === P0.n,
+      smL: sm >= 0.61 && sm <= 0.65 ? 'ok' : (sm >= 0.59 && sm <= 0.67 ? 'warn' : 'bad'), devL: dev <= 0.05 ? 'ok' : (dev <= 0.12 ? 'warn' : 'bad'),
+      flightL: P.kA <= 18 ? 'ok' : (P.kA <= 25 ? 'warn' : 'bad') });
   }
-  S.pz = save;
   return out;
 }
 
@@ -863,7 +853,7 @@ function vpCoverage(plants, season, stage, grp, tgt) {
   for (const w of grp.wins) for (const o of w.pts) for (const t of T) { s += 1 - rayT(o, t, crowns); n++; }
   return n ? s / n : 0;
 }
-if (typeof module !== 'undefined') module.exports = { CFG, NWB, nwU, VP, ZAUN, vpGroups, vpTargets, vpCrowns, vpCoverage, nbFrame, polyArea, SPECIES, STAGES, coverage, terraceTargets, plantChecks, distToBoundary, boundaryUAt, crown, crown0, dims, inPoly, groundH, groundNat, surveyH, waterV, h0, bachLevel, stairPlan, stairAt, stairZ, stairChecks, stairOptions, podChecks, flightMargins, podTop, terrLevel, juraWalls, wallV, wallT, kalkU0, kalkV, saunaFrame, saunaPad, SAUNA_P, BANK, TIN, SURVEY };
+if (typeof module !== 'undefined') module.exports = { CFG, NWB, nwU, VP, ZAUN, vpGroups, vpTargets, vpCrowns, vpCoverage, nbFrame, polyArea, SPECIES, STAGES, coverage, terraceTargets, plantChecks, distToBoundary, boundaryUAt, crown, crown0, dims, inPoly, groundH, groundNat, surveyH, waterV, h0, bachLevel, stairPlan, stairAt, stairZ, stairChecks, stairOptions, podChecks, podTop, terrLevel, juraWalls, wallV, wallT, kalkU0, kalkV, saunaFrame, saunaPad, SAUNA_P, BANK, TIN, SURVEY };
 // ===== CORE ENDE =====
 
 // ===== APP =====
@@ -1033,7 +1023,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
     <section class="tabpane" id="p-st" role="tabpanel" aria-labelledby="t-st" hidden>
       <div class="vdesc">
         <h2>Treppe zum Bach</h2>
-        <p class="small muted">Stufen aus Leisten- oder Kantensteinen mit Terrassenplatten, auf dem bestehenden Weg. Oben ein Podest mit 2 % Gefälle wie die Terrasse (Alu-Leiste an der Schiebetür), von dem man auf die Terrasse und in den Giebelgarten kommt. Zur Terrasse darf eine Stufe führen. Dann in der Lücke zwischen Terrassenmauer und Mauer 1 hinunter, an Mauer 2 vorbei im Bogen nach Westen wie die alte Treppe, schräg hinunter, am Fuß von Mauer 4 entlang und auf die Ebene am Bach, 1 m über dem Wasser.</p>
+        <p class="small muted">Stufen aus Leisten- oder Kantensteinen mit Terrassenplatten, auf dem bestehenden Weg. Oben ein Podest mit 2 % Gefälle wie die Terrasse (Alu-Leiste an der Schiebetür), von dem man auf die Terrasse und in den Giebelgarten kommt. Zur Terrasse darf eine Stufe führen. Dann in der Lücke zwischen Terrassenmauer und Mauer 1 hinunter, an Mauer 2 vorbei mit Wendelstufen im Bogen nach Westen wie die alte Treppe, schräg hinunter, am Fuß von Mauer 4 entlang und auf die Ebene am Bach, 1 m über dem Wasser.</p>
         <div class="row"><button class="btn" id="stView">Im Modell zeigen</button><label class="small"><input type="checkbox" id="st-on" style="accent-color:var(--accent)"> Treppe einblenden</label><label class="small"><input type="checkbox" id="st-old" style="accent-color:var(--accent)"> Bestehenden Weg mit Höhen zeigen</label></div>
       </div>
       <div><div class="tablewrap"><table id="stRes"></table></div></div>
@@ -1230,7 +1220,7 @@ const isVP = (p) => p.v > CFG.haus.v1 + 0.05 || p.u < CFG.haus.u0 - 0.05;
 const LS_KEY = 'haus-garten-v1';
 const SITE_KEYS = ['terrasse', 'kalk', 'jura', 'bach', 'zaunNb', 'stair', 'survey', 'sauna'];
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), siteRev: 2, vp: CFG.vp, ga: CFG.ga })); } catch (e) { /* ignorieren */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), siteRev: 3, vp: CFG.vp, ga: CFG.ga })); } catch (e) { /* ignorieren */ }
 }
 function load() {
   try {
@@ -1241,7 +1231,7 @@ function load() {
     ST.plants.forEach(p => { const n = parseInt(String(p.id).slice(1), 10); if (n >= pid) pid = n + 1; });
     if (s.balcony) Object.assign(CFG.balcony, s.balcony);
     if (s.terrace) Object.assign(CFG.terrace, s.terrace);
-    if (typeof s.floor0 === 'number') CFG.haus.floor0 = s.floor0;
+    if (typeof s.floor0 === 'number' && s.siteRev >= 3) CFG.haus.floor0 = s.floor0; // vorher geschätzt (0,25), jetzt = Alu-Leiste
     if (typeof s.lattice === 'boolean') CFG.lattice = s.lattice;
     if (s.ga && typeof s.ga === 'object') for (const [f, x] of Object.entries(s.ga)) if (f in CFG.ga && typeof x === typeof CFG.ga[f] && (typeof x !== 'number' || isFinite(x))) CFG.ga[f] = x;
     if (!['sek', 'dach', 'roll'].includes(CFG.ga.tor)) CFG.ga.tor = 'sek';
@@ -1262,10 +1252,12 @@ function load() {
       if (s.vp.b1 && B1_TREES[s.vp.b1.tree]) CFG.vp.b1.tree = s.vp.b1.tree; else ST.b1Migrate = true;
       if (s.vp.b1) for (const f of ['zaun', 'mulch']) if (typeof s.vp.b1[f] === 'boolean') CFG.vp.b1[f] = s.vp.b1[f];
     }
-    if (s.site2 && s.siteRev !== 2 && s.site2.terrasse) delete s.site2.terrasse.top; // jetzt gemessen (12 cm), alte Schätzung verwerfen
+    if (s.site2 && !(s.siteRev >= 2) && s.site2.terrasse) delete s.site2.terrasse.top; // jetzt gemessen (12 cm), alte Schätzung verwerfen
+    if (s.site2 && !(s.siteRev >= 3) && s.site2.stair) delete s.site2.stair.s;      // Ziel-Steigung jetzt aus dem alten Verlauf (16 cm)
     if (s.site2) for (const k of SITE_KEYS) if (s.site2[k]) for (const [f, x] of Object.entries(s.site2[k])) if (f in CFG[k] && typeof x === typeof CFG[k][f] && (typeof x === 'boolean' || typeof x === 'string' || isFinite(x))) CFG[k][f] = x;
     const SA = CFG.sauna, SA0 = CFG0.sauna;
-    if (!(s.site2 && s.site2.sauna && s.site2.sauna.rev === 2)) Object.assign(SA, { fbAuto: SA0.fbAuto, fb: SA0.fb, rev: SA0.rev }); // Sauna jetzt 1,30 m tiefer (Gelände wird abgegraben) for (const [f, ok] of [['dach', ['sattel', 'pult']], ['win', ['rechts', 'eck', 'mitte']], ['ofen', ['tuer', 'fenster', 'hinten']]]) if (!ok.includes(SA[f])) SA[f] = SA0[f];
+    if (!(s.site2 && s.site2.sauna && s.site2.sauna.rev === 2)) Object.assign(SA, { fbAuto: SA0.fbAuto, fb: SA0.fb, rev: SA0.rev }); // Sauna jetzt 1,30 m tiefer (Gelände wird abgegraben)
+    for (const [f, ok] of [['dach', ['sattel', 'pult']], ['win', ['rechts', 'eck', 'mitte']], ['ofen', ['tuer', 'fenster', 'hinten']]]) if (!ok.includes(SA[f])) SA[f] = SA0[f];
     return true;
   } catch (e) { return false; }
 }
@@ -2835,7 +2827,7 @@ function walkGround(x, y) {
   if (v < waterV(u) + 0.3) return null;
   const Q = VP.podest, f0 = CFG.haus.floor0;   // Betonpodest und Stufen zum Hof (gleiche Steigung wie die Außentreppe)
   if (u > Q.u0 && u < Q.u1 + 0.05 && v > Q.v0 && v < Q.v1 + Q.steps * Q.stepD) { const n = Q.steps + 1, i = v <= Q.v1 ? 0 : Math.ceil((v - Q.v1) / Q.stepD - 1e-9); return podestTop() * (n - i) / n - f0; }
-  if (CFG.stair.on) { const P = stairPlan(), T = CFG.terrasse;   // Treppe zum Bach: Podest oben und Blockstufen
+  if (CFG.stair.on) { const P = stairPlan(), T = CFG.terrasse;   // Treppe zum Bach: Podest oben und Stufen
     if (u > T.over && u < kalkU0() && v > P.vTop && v < 0.02) return P.top - f0;
     if (u > P.bb[0] - 0.5 && u < P.bb[1] + 0.5 && v > P.bb[2] - 0.5 && v < P.bb[3] + 0.5) { const pr = stairProj(P, u, v); if (pr.d <= CFG.stair.w / 2 + 0.02 && pr.s > -0.02 && pr.s < P.L) return stairZ(P, pr.s) - f0; } }
   { const hs = saunaWalkH(u, v); if (hs !== null) return hs - f0; }
@@ -3235,7 +3227,7 @@ function viewPose(id) {
   if (id === 'garden') return { pos: W(T7.over - 0.6, T7.top + 1.6, -T7.depth + 0.7), tgt: W(4.8, 3.2, 8.5), fov: 60 }; // von der Terrassenecke Süd
   if (id === 'terrasse') return { pos: W(-4.2, T7.top + 1.6, -1.3), tgt: W(4.5, 0.8, -1.2), fov: 64 };
   if (id === 'bach') return { pos: W(8.5, bachLevel() + 5.2, waterV(8.5) - CFG.bach.width - 3.0), tgt: W(-3.5, -2.2, -4.0), fov: 56 }; // vom Gegenufer
-  if (id === 'treppe') { const P = stairPlan(); return { pos: W(3.4, P.bot + 6.4, waterV(3.4) + 0.2), tgt: W(-1.7, (P.top + P.bot) / 2 - 0.9, -5.5), fov: 60 }; }
+  if (id === 'treppe') { const P = stairPlan(); return { pos: W(3.4, P.bot + 9.3, waterV(3.4) + 1.0), tgt: W(-1.7, (P.top + P.bot) / 2 - 0.9, -5.5), fov: 60 }; }
   if (id === 'sauna') { const F = saunaFrame(), S = CFG.sauna, c = F.P(S.B / 2, S.T / 2), p = F.P(-4.2, -4.4); return { pos: W(p[0], F.zF + 3.2, p[1]), tgt: W(c[0], F.zF + 1.0, c[1]), fov: 55 }; } // vom Ufer, Nordwest
   if (SA_IN.includes(id)) {
     const F = saunaFrame(), G = saunaGeo(), z = F.zF, P2 = (x, zz, h) => { const q = F.P(x, zz); return W(q[0], h, q[1]); }, gx = (G.w + 0.39 + G.B - G.w - 1.05) / 2;
@@ -3517,14 +3509,13 @@ const AS_FIELDS = [
   ['t-u1', 'Terrasse endet (m vor Giebel)', () => CFG.terrace.u1, (x) => CFG.terrace.u1 = x, 0.1],
   ['t-v0', 'Terrasse vorderer Rand (m ab Gartenecke)', () => CFG.terrace.v0, (x) => CFG.terrace.v0 = x, 0.1],
   ['t-v1', 'Terrasse hinterer Rand (m ab Gartenecke)', () => CFG.terrace.v1, (x) => CFG.terrace.v1 = x, 0.1],
-  ['h-f', 'EG-Fußboden über Gelände (m)', () => CFG.haus.floor0, (x) => CFG.haus.floor0 = x, 0.05],
+  ['h-f', 'EG-Fußboden = Alu-Leiste an der Schiebetür, über dem Boden am Südost-Giebel (m)', () => CFG.haus.floor0, (x) => CFG.haus.floor0 = x, 0.05],
 ];
 // [id, Text, Quelle (m = Meterstab, g = geschätzt, p = Plan), lesen, schreiben, Schritt, min, max]
 const AS_SITE = [
   ['s-abs', 'OK Betonbalken der Terrasse (m ü. NHN)', 'g', () => CFG.survey.beam, (x) => CFG.survey.beam = x, 0.01, 745, 748],
   ['s-top', 'OK Betonbalken über dem Boden am Südost-Giebel (m)', 'm', () => CFG.terrasse.top, (x) => CFG.terrasse.top = x, 0.01, -0.3, 0.6],
   ['s-rl', 'Geländer: OK Handlauf über OK Betonbalken (m)', 'm', () => CFG.terrasse.rail, (x) => CFG.terrasse.rail = x, 0.01, 0.6, 1.3],
-  ['s-door', 'Terrassenbelag an der Schiebetür (Alu-Leiste) über OK Betonbalken (m)', 'm', () => CFG.terrasse.door, (x) => CFG.terrasse.door = x, 0.01, -0.2, 0.4],
   ['s-fall', 'Gefälle des Terrassenbelags zum Hang (0,02 = 2 %)', 'g', () => CFG.terrasse.fall, (x) => CFG.terrasse.fall = x, 0.005, 0, 0.05],
   ['s-kg', 'Lücke Terrassenmauer ↔ Mauer 1 (m)', 'm', () => CFG.kalk.gap, (x) => CFG.kalk.gap = x, 0.05, 0.3, 3],
   ['s-kh', 'Mauer 1: Höhe (m)', 'g', () => CFG.kalk.h, (x) => CFG.kalk.h = x, 0.05, 0.3, 2.5],
@@ -3550,8 +3541,7 @@ function rebuildSite() { WALK_OB = null; buildTerrain(); buildSite(); buildCtxTr
 // ---------- Treppe: Maße, Prüfung, Längsschnitt ----------
 const ST_FIELDS = [
   ['st-w', 'Laufbreite (m)', () => CFG.stair.w, (x) => CFG.stair.w = x, 0.05, 0.5, 1.5],
-  ['st-s', 'Ziel-Steigung (m)', () => CFG.stair.s, (x) => CFG.stair.s = x, 0.01, 0.12, 0.22],
-  ['st-a', 'Auftritt in der Lauflinie (m)', () => CFG.stair.a, (x) => CFG.stair.a = x, 0.01, 0.2, 0.45],
+  ['st-s', 'Ziel-Steigung (m), legt die Zahl der Stufen fest', () => CFG.stair.s, (x) => CFG.stair.s = x, 0.005, 0.12, 0.22],
   ['st-r', 'Bogenradius der Lauflinie (m)', () => CFG.stair.r, (x) => CFG.stair.r = x, 0.1, 0.5, 3],
   ['st-sd', 'Abstand zur Terrassenmauer (m)', () => CFG.stair.side, (x) => CFG.stair.side = x, 0.01, 0, 0.5],
   ['st-pod', 'Oberes Podest: Tiefe ab Hauswand (m)', () => CFG.stair.pod, (x) => CFG.stair.pod = x, 0.05, 0.8, 2.4],
@@ -3577,10 +3567,9 @@ function renderStair() {
   const row = (a, b, l) => `<tr><td>${a}</td><td class="n">${b}</td><td>${l ? pill(l) : ''}</td></tr>`;
   const stepTxt = (d) => Math.abs(d) <= 0.015 ? 'bündig' : `${cm(Math.abs(d), 0)} cm ${d > 0 ? 'hinunter' : 'hinauf'}`;
   const paveTxt = (d) => Math.abs(d) <= 0.015 ? 'bündig mit dem heutigen Boden' : `Pflaster ${cm(Math.abs(d), 0)} cm ${d > 0 ? 'über' : 'unter'} dem heutigen Boden`;
-  const NAMES = ['Podest im Bogen', 'Podest am Fuß von Mauer 4', 'Podest am Wegende'];
-  const mMin = Math.min(...C.margins), mL = mMin >= -0.05 ? 'ok' : (mMin >= -0.3 ? 'warn' : 'bad');
+  const devL = C.wayDev <= 0.05 ? 'ok' : (C.wayDev <= 0.12 ? 'warn' : 'bad');
   $('stRes').innerHTML = '<tr><th>Wert</th><th>Ergebnis</th><th></th></tr>' + [
-    row('Terrasse an der Schiebetür (Alu-Leiste)', `${nhn(C.door)}<br><span class="muted">OK Balken ${sg(T.door)} cm</span>`),
+    row('Terrasse an der Schiebetür (Alu-Leiste = EG-Fußboden)', `${nhn(C.door)}<br><span class="muted">OK Balken ${sg(CFG.haus.floor0 - T.top)} cm</span>`),
     row('Oberes Podest an der Treppenkante (2 % Gefälle wie die Terrasse)', `${nhn(P.top)}<br><span class="muted">OK Balken ${sg(S.pz)} cm</span>`),
     row('Von der Terrasse aufs Podest', stepTxt(C.dTer), C.dTerL),
     row('Vom Giebelgarten aufs Podest (Boden wird gepflastert)', paveTxt(C.gStep), C.gL),
@@ -3588,20 +3577,19 @@ function renderStair() {
     row('Austritt unten auf der Ebene am Bach (Aufmaß)', nhn(P.bot)),
     row('Höhe Podest bis Austritt', `${fmt(P.H, 2)} m`),
     row('Steigungen', `${P.n} × ${cm(P.s)} cm`, C.sL),
-    row('Auftritt in der Lauflinie (Platte 3 cm tiefer)', `${cm(S.a, 0)} cm`, C.aL),
+    row('Auftritt in der Lauflinie, aus der Länge des alten Verlaufs (Platte 3 cm tiefer)', `${cm(P.a)} cm`, C.aL),
     row('Schrittmaß 2 × Steigung + Auftritt (Ziel 61–65 cm)', `${cm(C.sm)} cm`, C.smL),
-    row('Läufe enden vor den Bögen (Rest bis zum Bogen)', C.margins.slice(0, 2).map(m => `${sg(m)} cm`).join(' / '), mL),
-    row('Schmalste Trittfläche an der Bogeninnenseite', isFinite(C.inner) ? `${cm(C.inner, 0)} cm` : '–', C.innerL),
-    row('Längster Lauf ohne Podest (höchstens 18)', `${C.flight} Steigungen`, C.flightL),
+    row('Wendelstufen im ersten Bogen: Auftritt innen / außen', `${C.wind1} Stufen, ${isFinite(C.inner) ? cm(C.inner, 0) : '–'} / ${cm(C.outer, 0)} cm`, C.innerL),
+    row('Längster Lauf ohne Podest (in Gebäuden höchstens 18)', `${C.flight} Steigungen`, C.flightL),
     row('Platz nach der letzten Stufe bis zum Ufer', `${fmt(C.free, 1)} m`, C.freeL),
     row('Breite in der Lücke, Rest zu Mauer 1', `${cm(C.clear, 0)} cm`, C.wL),
-  ].concat(C.lands.map((l, j) => row(`${NAMES[j] || 'Podest'} nach Steigung ${l.i}, ${fmt(l.len, 2)} m lang`, `${fmt(l.plan, 2)}<br><span class="muted">Weg heute ${fmt(l.ist, 2)}</span>`))).join('');
-  // Vergleich: Podesthöhe für genau die Ziel-Steigung
+  ].concat(C.way.map(w => row(`${w.name} (nach Steigung ${w.i})`, `${fmt(w.plan, 2)}<br><span class="muted">heute ${fmt(w.ist, 2)}</span>`, Math.abs(w.plan - w.ist) <= 0.05 ? 'ok' : (Math.abs(w.plan - w.ist) <= 0.12 ? 'warn' : 'bad')))).join('');
+  // Vergleich: Zahl der Steigungen, Auftritt aus dem Verlauf
   const O = stairOptions();
-  $('stOpt').innerHTML = `<tr><th>Stufen</th><th>Podest über OK Balken</th><th>Terrasse → Podest</th><th>Giebelboden</th><th>Läufe</th><th></th></tr>` + O.map((o, i) =>
-    `<tr${o.cur ? ' style="font-weight:600"' : ''}><td class="n">${o.n} × ${cm(o.s)}</td><td class="n">${sg(o.pz)} cm<br><span class="muted">${nhn(o.top)}</span></td><td>${stepTxt(o.dTer)} ${pill(o.dTerL)}</td><td>${paveTxt(o.gStep).replace('Pflaster ', '')} ${pill(o.gL)}</td><td>${pill(o.fitL)}</td><td>${o.cur ? '<span class="small muted">gewählt</span>' : `<button class="btn" data-opt="${i}">übernehmen</button>`}</td></tr>`).join('');
-  $('stOpt').querySelectorAll('button[data-opt]').forEach(b => b.onclick = () => { S.pz = O[+b.dataset.opt].pz; renderStairFields(); rebuildSite(); save(); });
-  $('stOptNote').textContent = `Jede Zeile hat genau ${cm(S.s, 0)} cm Steigung und denselben Austritt unten (${nhn(P.bot)}, Aufmaß). Geändert wird nur die Höhe des oberen Podests. Zur Terrasse ist eine Stufe von 10–19 cm in Ordnung, 2–9 cm wären eine Stolperkante. Der Giebelboden wird gepflastert und lässt sich anpassen. Am Holzhaus das Pflaster aber nicht höher legen als nötig, wegen des Spritzwasserabstands zur Fassade.`;
+  $('stOpt').innerHTML = `<tr><th>Steigungen</th><th>Auftritt</th><th>Schrittmaß</th><th>Weg an Mauer 4</th><th>Lauf bis zum Weg</th><th></th></tr>` + O.map((o, i) =>
+    `<tr${o.cur ? ' style="font-weight:600"' : ''}><td class="n">${o.n} × ${cm(o.s)} cm</td><td class="n">${cm(o.a)} cm</td><td>${cm(o.sm)} cm ${pill(o.smL)}</td><td>± ${cm(o.dev, 0)} cm ${pill(o.devL)}</td><td>${o.kA} ${pill(o.flightL)}</td><td>${o.cur ? '<span class="small muted">gewählt</span>' : `<button class="btn" data-opt="${i}">übernehmen</button>`}</td></tr>`).join('');
+  $('stOpt').querySelectorAll('button[data-opt]').forEach(b => b.onclick = () => { const o = O[+b.dataset.opt]; S.s = Math.round(P.H / o.n * 1000) / 1000; renderStairFields(); rebuildSite(); save(); });
+  $('stOptNote').textContent = `Gleiche Podesthöhe, gleicher Austritt unten. Der Auftritt ergibt sich aus dem alten Verlauf: vom Podest bis zum Weg an Mauer 4 sind es ${fmt(P.sL, 2)} m in der Lauflinie (Mitte der Treppe) bei ${fmt(P.top - P.hp[1], 2)} m Höhe. Bequem ist ein Schrittmaß von 61–65 cm. „Weg an Mauer 4“ ist die größte Abweichung von der heutigen Weghöhe.`;
   // Längsschnitt: abgewickelt entlang der Lauflinie, links das Podest
   const pre = 1.6, x0 = pre, xMax = pre + P.L + 1.2, hs = [P.top, 0, P.bot], gPt = [];
   for (let sx = -pre; sx <= P.L + 1.2 + 1e-6; sx += 0.1) { const q = sx < 0 ? { u: P.uc, v: P.vTop - sx } : stairAt(P, sx), gh = groundNat(q.u, q.v); hs.push(gh); gPt.push([x0 + sx, gh]); }
@@ -3619,12 +3607,11 @@ function renderStair() {
     ${tx((xMax - 0.1).toFixed(2), P.bot + 0.5, 'Ebene am Bach ' + nhn(P.bot), 'end')}
   </svg>` : '<p class="small muted">Treppe ist ausgeblendet.</p>';
   $('stSecNote').textContent = 'Abgewickelt entlang der Lauflinie. Braun: bestehender Weg laut Aufmaß vom 16.01.2024; seine Höhen gelten weiter. Linie: neue Treppe. Grau hinterlegt: Bögen. Höhen in m ü. NHN.';
-  const l0 = C.lands[0], dev0 = l0 ? l0.plan - l0.ist : 0, devM4 = C.lands.slice(1).map(l => Math.abs(l.plan - l.ist));
   const notes = [
-    `<b>Verlauf:</b> wie die alte Treppe. ${P.ks[0]} Steigungen gerade in der Lücke an Mauer 1 und Mauer 2 vorbei, dann ein Podest im Bogen (${Math.round(P.arcs[0].th * 180 / Math.PI)}° nach Westen), ${P.ks[1] - P.ks[0]} Steigungen schräg hinunter, ${P.ks[2] - P.ks[1]} Steigungen am Fuß von Mauer 4 entlang Richtung Grillplatz und zuletzt ${P.n - P.ks[2]} Steigungen hinunter auf die Ebene am Bach. Auf Mauer 4 und dem Beet dahinter läuft man nicht.`,
-    `<b>Oben:</b> Das Podest liegt ${cm(Math.abs(S.pz), 0)} cm ${S.pz < 0 ? 'unter' : 'über'} OK Betonbalken (${nhn(P.top)} an der Treppenkante) und fällt wie die Terrasse mit ${fmt(T.fall * 100, 0)} % zur Treppe. Von der Terrasse geht es ${stepTxt(C.dTer)}${Math.abs(C.dTer) > 0.015 ? ' (eine Stufe am Balkenende)' : ''}, vom Giebelgarten ${Math.abs(C.gStep) <= 0.05 ? 'eben aufs Podest, wenn das Pflaster dort auf Podesthöhe kommt' : stepTxt(-C.gStep)}. Dann folgen genau ${P.n} Steigungen von ${cm(P.s)} cm bis auf die heutige Höhe der Ebene am Bach.`,
-    `<b>Material:</b> ${C.treads} Stufen aus Leisten- oder Kantensteinen als Stirn und Terrassenplatten ${cm(S.a + 0.03, 0)} cm tief (${cm(S.a, 0)} cm Auftritt plus 3 cm Überstand), ${cm(S.w, 0)} cm breit. Stein und Platte zusammen ergeben ${cm(P.s)} cm Steigung. Dazu ${C.lands.length} Podeste im Lauf (${C.lands.map(l => `${fmt(S.w, 2)} × ${fmt(l.len, 2)} m`).join(', ')}), in den Bögen keilförmig, und das obere Podest mit ${fmt(kalkU0() - T.over, 2)} × ${fmt(pd, 2)} m.`,
-    l0 && Math.abs(dev0) > 0.03 ? `Das Podest im ersten Bogen liegt ${cm(Math.abs(dev0), 0)} cm ${dev0 < 0 ? 'unter' : 'über'} der alten Treppe an dieser Stelle. Nur so enden beide Läufe vor ihrem Bogen und alle Tritte bleiben rechteckig. Am Fuß von Mauer 4 weicht die Treppe höchstens ${cm(Math.max(0, ...devM4), 0)} cm vom heutigen Weg ab, damit das Mauerfundament bleibt, wie es ist.` : '',
+    `<b>Verlauf:</b> wie die alte Treppe. ${P.kA} Steigungen in einem Lauf vom Podest bis zum Weg am Fuß von Mauer 4, davon ${C.wind1} Wendelstufen im Bogen nach Westen (${Math.round(P.arcs[0].th * 180 / Math.PI)}°). Am Fuß von Mauer 4 ${P.kB} Stufen im Weg, je rund ${fmt(C.pathLen / (P.kB + 1), 1)} m auseinander; das Stück im Bogen am Wegende ist keilförmig. Zuletzt ${P.kC} Steigungen hinunter auf die Ebene am Bach. Auf Mauer 4 und dem Beet dahinter läuft man nicht.`,
+    `<b>Oben:</b> Das Podest liegt ${cm(Math.abs(S.pz), 0)} cm ${S.pz < 0 ? 'unter' : 'über'} OK Betonbalken (${nhn(P.top)} an der Treppenkante) und fällt wie die Terrasse mit ${fmt(T.fall * 100, 0)} % zur Treppe. Von der Terrasse geht es ${stepTxt(C.dTer)}${Math.abs(C.dTer) > 0.015 ? ' (eine Stufe am Balkenende)' : ''}, vom Giebelgarten ${Math.abs(C.gStep) <= 0.05 ? 'eben aufs Podest, wenn das Pflaster dort auf Podesthöhe kommt' : stepTxt(-C.gStep)}. Dann folgen ${P.n} Steigungen von ${cm(P.s)} cm bis auf die heutige Höhe der Ebene am Bach.`,
+    `<b>Material:</b> ${C.treads} Stufen aus Leisten- oder Kantensteinen als Stirn und Terrassenplatten, ${cm(S.w, 0)} cm breit, in der Lauflinie ${cm(P.a + 0.03, 0)} cm tief (${cm(P.a, 0)} cm Auftritt plus 3 cm Überstand). Stein und Platte zusammen ergeben ${cm(P.s)} cm Steigung. Die ${C.wind1} Wendelstufen sind keilförmig, innen ${cm(C.inner, 0)} cm und außen ${cm(C.outer, 0)} cm Auftritt: Platten dafür zuschneiden. Dazu ${P.kB + 1} Wegstücke an Mauer 4 und das obere Podest mit ${fmt(kalkU0() - T.over, 2)} × ${fmt(pd, 2)} m.`,
+    C.flight > 18 ? `Der Lauf vom Podest bis zum Weg hat ${C.flight} Steigungen ohne Podest. In Gebäuden verlangt die Norm spätestens nach 18 Steigungen ein Podest, für eine Gartentreppe ist das keine Pflicht. Ein Handlauf ist hier umso wichtiger.` : '',
     `<b>Unterbau:</b> Das obere Podest liegt rund ${fmt(Math.max(0, C.podFill), 2)} m über dem heutigen Boden bei den Paletten.${C.maxFill > 0.05 ? ` Die ersten Stufen liegen bis zu ${fmt(C.maxFill, 2)} m über dem bestehenden Weg (Stufe ${C.iFill}): dort auffüllen und verdichten.` : ''}${C.maxCut > 0.05 ? ` Größter Abtrag: ${fmt(C.maxCut, 2)} m bei Stufe ${C.iCut}.` : ''}`,
     C.passL !== 'ok' ? `Der Durchgang von der Terrasse aufs Podest ist zwischen dem Ende des seitlichen Geländers und der Hauswand nur ${cm(C.pass, 0)} cm breit. Wird das Geländer um ${cm(Math.max(0, 0.9 - C.pass) + 0.0, 0)} cm gekürzt, sind es 90 cm.` : '',
     C.fitL !== 'ok' ? '<span style="color:var(--bad)">Die Stufen reichen über das Wegende hinaus. Weniger Stufen wählen oder den Auftritt kürzen.</span>' : '',
@@ -3736,7 +3723,7 @@ function renderAssume() {
   $('assume').innerHTML = AS_FIELDS.map(([id, l, g, , st]) => `<label for="${id}">${l}</label><input type="number" id="${id}" step="${st}" value="${g().toFixed(2)}">`).join('')
     + `<label for="b-lat">Vorhandenes Rankgitter am Balkon mitrechnen (ca. 1,4 × 1,25 m, halb blickdicht)</label><input type="checkbox" id="b-lat" ${CFG.lattice ? 'checked' : ''} style="justify-self:start;width:20px;height:20px;accent-color:var(--accent)">`;
   $('b-lat').onchange = (e) => { CFG.lattice = e.target.checked; buildHouseNb(); rebuildSight(); renderCoverage(); save(); };
-  for (const [id, , , s] of AS_FIELDS) $(id).onchange = (e) => { const x = parseFloat(e.target.value); if (!isFinite(x)) return; s(x); placeRoot(); buildWinLabels(); buildHouseNb(); buildSite(); updateSun(); applyLabels(); drawGround(); rebuildSight(); renderCoverage(); renderInsights(); save(); };
+  for (const [id, , , s] of AS_FIELDS) $(id).onchange = (e) => { const x = parseFloat(e.target.value); if (!isFinite(x)) return; s(x); placeRoot(); buildWinLabels(); buildHouseNb(); buildSite(); updateSun(); applyLabels(); drawGround(); rebuildSight(); renderCoverage(); renderInsights(); renderStair(); save(); };
 }
 // ---------- Straßenseite: Bedienfeld ----------
 function rebuildVP() { buildVorplatz(); drawGround(); rebuildSight(); renderVP(); }
