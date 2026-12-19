@@ -97,7 +97,7 @@ const CFG = {
   // (dorthin kommt die Treppe), Bänke an der Mauerseite, Fenster zum Bach. zaun / gap = Abstand der Außenkante mit
   // Eckvorstand zur Grenze bzw. zum Mauerfuß (Vorderkante − 20 cm Anzug), rot = Drehung gegen die Gartenfassade in Grad.
   sauna: { on: true, B: 2.2, T: 3.4, dach: 'sattel', vr: true, win: 'rechts', ofen: 'tuer', roof: true,
-    zaun: 0.6, gap: 0.15, rot: -4, fbAuto: true, fb: 742.30 },
+    zaun: 0.6, gap: 0.15, rot: -4, fbAuto: false, fb: 741.30, rev: 2 }, // fb = OK Fußboden m ü. NHN (Gelände wird abgegraben)
 };
 // Feste Werte aus dem Sauna-Modell (dort per Regler, hier nur Lage und Hauptmaße)
 const SAUNA_P = { Ht: 2.4, dn: 30, Hl: 2.6, Hr: 2.45, Hc: 2.1, w: 0.07, hb: 0.145, dv: 1.1, fw: 0.6, fh: 0.6, wy: 0.75, vw: 0.5, vrwin: true, e: 0.12, anzug: 0.20, dry: 0.30 };
@@ -396,11 +396,11 @@ function saunaFrame() {
   let gMin = Infinity, gMax = -Infinity;
   for (let i = 0; i <= 8; i++) for (let k = 0; k <= 8; k++) { const [u, v] = P(-e + (S.B + 2 * e) * i / 8, -e + (S.T + 2 * e) * k / 8), g = groundNat(u, v, true); gMin = Math.min(gMin, g); gMax = Math.max(gMax, g); }
   const w = SP.w, doorX = S.vr ? S.B / 2 : w + 0.45, dp = P(doorX, -0.7), gDoor = groundNat(dp[0], dp[1], true);
-  const fb = S.fbAuto ? Math.ceil((gMax + SP.dry + H0) * 20 - 1e-6) / 20 : S.fb, zF = fb - H0;
+  const fbNoCut = Math.ceil((gMax + SP.dry + H0) * 20 - 1e-6) / 20, fb = S.fbAuto ? fbNoCut : S.fb, zF = fb - H0;
   let cutWall = 0; for (const [u, v] of line(S.B + e + S.gap)) cutWall = Math.max(cutWall, groundNat(u, v, true) - (zF - SP.dry + S.gap));
   const local = (u, v) => { const r0 = u - O[0], r1 = v - O[1]; return { x: r0 * n[0] + r1 * n[1], z: r0 * d[0] + r1 * d[1] }; };
   _sf = { O, d, n, P, local, poly, bb: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], clear, gMin, gMax, gDoor, fb, zF,
-    cut: Math.max(0, gMax - (zF - SP.dry)), cutWall: Math.max(0, cutWall), doorX, rise: zF - gDoor };
+    cut: Math.max(0, gMax - (zF - SP.dry)), cutWall: Math.max(0, cutWall), doorX, rise: zF - gDoor, fbNoCut, nS: Math.abs(zF - gDoor) > 0.1 ? Math.max(1, Math.round(Math.abs(zF - gDoor) / 0.17)) : 0 };
   _sfKey = key; return _sf;
 }
 // Gelände unter und um die Sauna: wo es höher liegt als 30 cm unter dem Fußboden, wird es abgegraben (Böschung 1:1)
@@ -1263,7 +1263,8 @@ function load() {
     }
     if (s.site2 && s.siteRev !== 2 && s.site2.terrasse) delete s.site2.terrasse.top; // jetzt gemessen (12 cm), alte Schätzung verwerfen
     if (s.site2) for (const k of SITE_KEYS) if (s.site2[k]) for (const [f, x] of Object.entries(s.site2[k])) if (f in CFG[k] && typeof x === typeof CFG[k][f] && (typeof x === 'boolean' || typeof x === 'string' || isFinite(x))) CFG[k][f] = x;
-    const SA = CFG.sauna, SA0 = CFG0.sauna; for (const [f, ok] of [['dach', ['sattel', 'pult']], ['win', ['rechts', 'eck', 'mitte']], ['ofen', ['tuer', 'fenster', 'hinten']]]) if (!ok.includes(SA[f])) SA[f] = SA0[f];
+    const SA = CFG.sauna, SA0 = CFG0.sauna;
+    if (!(s.site2 && s.site2.sauna && s.site2.sauna.rev === 2)) Object.assign(SA, { fbAuto: SA0.fbAuto, fb: SA0.fb, rev: SA0.rev }); // Sauna jetzt 1,30 m tiefer (Gelände wird abgegraben) for (const [f, ok] of [['dach', ['sattel', 'pult']], ['win', ['rechts', 'eck', 'mitte']], ['ofen', ['tuer', 'fenster', 'hinten']]]) if (!ok.includes(SA[f])) SA[f] = SA0[f];
     return true;
   } catch (e) { return false; }
 }
@@ -1944,11 +1945,11 @@ function buildSauna(g) {
     }
   }
   // Stufen vor der Tür (Blockstufen, gleich hoch, Auftritt 28 cm), im nicht gespiegelten Rahmen
-  const rise = F.rise, nS = rise > 0.1 ? Math.max(1, Math.round(rise / 0.17)) : 0, sh = nS ? rise / nS : 0;
-  for (let i = 1; i < nS; i++) {
-    const z0 = -0.28 * i, pu = F.P(F.doorX, z0 + 0.14), gb = groundNat(pu[0], pu[1]) - F.zF, yT = -i * sh, yB = Math.min(gb, yT) - 0.15;
-    bx(1.0, yT - yB, 0.28, SMAT.step, F.doorX, (yT + yB) / 2, z0 + 0.14, holder);
-  }
+  // Fußboden über dem Gelände: Stufen von der Tür hinunter. Fußboden in der Grube: Podest vor der Tür, Stufen hinauf zur Ebene.
+  const nS = F.nS, sh = nS ? F.rise / nS : 0, goUp = F.rise < 0, z00 = goUp ? -1.0 : 0;
+  const step = (z0, yT) => { const pu = F.P(F.doorX, z0 + 0.14), yB = Math.min(groundNat(pu[0], pu[1]) - F.zF, yT) - 0.15; bx(1.0, yT - yB, 0.28, SMAT.step, F.doorX, (yT + yB) / 2, z0 + 0.14, holder); };
+  if (goUp) bx(1.0, 0.2, 1.0, SMAT.step, F.doorX, -0.12, -0.5, holder); // Podest vor der Tür
+  for (let i = 1; i < nS; i++) step(z00 - 0.28 * i, -i * sh);
   const top = sat ? P.Ht + ta * B / 2 + 0.5 : Math.max(P.Hl, P.Hr) + 0.3, c = F.P(B / 2, T / 2);
   const lb = label('Sauna', { size: 0.36, bg: 'rgba(110,74,44,0.92)' }); lb.position.copy(W(c[0], F.zF + top + 0.4, c[1])); g.add(lb);
 }
@@ -3599,7 +3600,7 @@ const SA_FIELDS = [
   ['sa-gap', 'Abstand zum Mauerfuß (m)', 'gap', 0.05, 0, 1.5],
   ['sa-zaun', 'Abstand zur Grenze (m)', 'zaun', 0.05, 0, 3],
   ['sa-rot', 'Drehung gegen die Gartenfassade (Grad, − = parallel zum Bach)', 'rot', 1, -20, 20],
-  ['sa-fb', 'OK Fußboden (m ü. NHN)', 'fb', 0.05, 741, 744],
+  ['sa-fb', 'OK Fußboden (m ü. NHN)', 'fb', 0.05, 740.8, 743.2],
 ];
 const SA_SEL = [
   ['sa-dach', 'Dachform', 'dach', [['sattel', 'Satteldach'], ['pult', 'Pultdach']]],
@@ -3609,12 +3610,15 @@ const SA_SEL = [
 function saChanged() { WALK_OB = null; rebuildSite(); renderSaunaFields(); save(); }
 function renderSaunaFields() {
   const S = CFG.sauna, F = saunaFrame(), dec = (st) => st >= 1 ? 0 : 2;
-  $('saFields').innerHTML = SA_FIELDS.map(([id, l, k, st, mn, mx]) => `<label for="${id}">${l}</label><input type="number" id="${id}" step="${st}" min="${mn}" max="${mx}" value="${(k === 'fb' ? F.fb : S[k]).toFixed(dec(st))}"${k === 'fb' && S.fbAuto ? ' disabled' : ''}>`).join('')
-    + `<label for="sa-fbA">Fußboden automatisch: 30 cm über dem höchsten Gelände, kein Aushub</label><input type="checkbox" id="sa-fbA" style="width:auto;justify-self:end;accent-color:var(--accent)"${S.fbAuto ? ' checked' : ''}>`
+  const fbRow = `<label for="sa-fbR">Höhe OK Fußboden: <b id="sa-fbO">${fmt(F.fb, 2)}</b> m ü. NHN (ohne Aushub ${fmt(F.fbNoCut, 2)})</label><span></span><input type="range" id="sa-fbR" min="740.8" max="743.2" step="0.05" value="${F.fb.toFixed(2)}" style="grid-column:1/-1;accent-color:var(--accent)" aria-label="Höhe OK Fußboden">`;
+  $('saFields').innerHTML = fbRow + SA_FIELDS.map(([id, l, k, st, mn, mx]) => `<label for="${id}">${l}</label><input type="number" id="${id}" step="${st}" min="${mn}" max="${mx}" value="${(k === 'fb' ? F.fb : S[k]).toFixed(dec(st))}"${k === 'fb' && S.fbAuto ? ' disabled' : ''}>`).join('')
+    + `<label for="sa-fbA">Fußboden ohne Aushub (30 cm über dem höchsten Gelände)</label><input type="checkbox" id="sa-fbA" style="width:auto;justify-self:end;accent-color:var(--accent)"${S.fbAuto ? ' checked' : ''}>`
     + `<label for="sa-vr">Vorraum zum Umziehen</label><input type="checkbox" id="sa-vr" style="width:auto;justify-self:end;accent-color:var(--accent)"${S.vr ? ' checked' : ''}>`
     + SA_SEL.map(([id, l, k, opts]) => `<label for="${id}">${l}</label><select id="${id}">${opts.map(([v, t]) => `<option value="${v}"${S[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`).join('');
   for (const [id, , k, st, mn, mx] of SA_FIELDS) $(id).onchange = (e) => { const x = parseFloat(e.target.value); if (isFinite(x)) S[k] = Math.max(mn, Math.min(mx, Math.round(x / st) * st)); saChanged(); };
   for (const [id, , k] of SA_SEL) $(id).onchange = (e) => { S[k] = e.target.value; saChanged(); };
+  $('sa-fbR').oninput = (e) => { $('sa-fbO').textContent = fmt(+e.target.value, 2); };
+  $('sa-fbR').onchange = (e) => { S.fbAuto = false; S.fb = Math.round(+e.target.value * 20) / 20; saChanged(); };
   $('sa-fbA').onchange = (e) => { if (!e.target.checked) S.fb = F.fb; S.fbAuto = e.target.checked; saChanged(); };
   $('sa-vr').onchange = (e) => { S.vr = e.target.checked; saChanged(); };
   $('sa-on').checked = S.on; $('sa-on').onchange = (e) => { S.on = e.target.checked; saChanged(); };
@@ -3632,7 +3636,8 @@ function renderSauna() {
   const glass = S.win === 'eck' ? 2 * SP.fw * SP.Hc : S.win === 'mitte' ? SP.fw * (Math.min(SP.Hc - 0.05, SP.wy + SP.fh) - SP.wy) : SP.fw * SP.Hc, kw = Math.round((V + 1.2 * glass) * 2) / 2;
   const sat = S.dach === 'sattel', ta = Math.tan(SP.dn * Math.PI / 180), ridge = sat ? SP.Ht + ta * S.B / 2 + 0.32 : Math.max(SP.Hl, SP.Hr) + 0.19;
   const bri = S.B * S.T * (sat ? SP.Ht + ta * S.B / 4 : (SP.Hl + SP.Hr) / 2 + 0.19) + S.B * S.T * 0.13;
-  const nS = F.rise > 0.1 ? Math.max(1, Math.round(F.rise / 0.17)) : 0, beam = CFG.survey.beam, mauerT = CFG.jura.t3;
+  const nS = F.nS, beam = CFG.survey.beam, mauerT = CFG.jura.t3, cutLow = F.zF - SP.dry;
+  let vol = 0; { const b = F.bb, st = 0.1; for (let u = b[0] - 2.5; u <= b[2] + 2.5; u += st) for (let v = b[1] - 2.5; v <= b[3] + 2.5; v += st) vol += Math.max(0, groundNat(u, v, true) - groundNat(u, v)) * st * st; }
   const lv = (x, ok, warn) => x >= ok ? 'ok' : x >= warn ? 'warn' : 'bad';
   let gSE = 0; for (let i = 0; i <= 8; i++) { const q = F.P(-e + (S.B + 2 * e) * i / 8, S.T + e + 0.05); gSE += groundNat(q[0], q[1], true) / 9; } // Gelände an der Südostwand (zur Grenze)
   const eaveSE = F.zF + (sat ? SP.Ht : Math.min(SP.Hl, SP.Hr)) - gSE, gableSE = eaveSE + (sat ? ta * S.B / 2 : Math.abs(SP.Hl - SP.Hr));
@@ -3647,9 +3652,10 @@ function renderSauna() {
     row('Bachseite ↔ Böschungskante (Aufmaß)', `${C.bank >= 0 ? '' : '−'}${cm(Math.abs(C.bank))} cm`, lv(C.bank, 0.5, 0)),
     row('Bachseite ↔ Wasserlinie (Aufmaß)', `${fmt(C.water, 2)} m`),
     row('Gelände unter der Sauna (heute)', `${nhn(F.gMin + H0)} – ${nhn(F.gMax + H0)}`),
-    row('OK Fußboden', `${nhn(F.fb)}<br><span class="muted">${fmt(F.fb - CFG.bach.H, 2)} m über dem Wasser (Aufmaß)</span>`),
-    row('Aushub unter der Sauna', F.cut > 0.02 ? `bis ${cm(F.cut)} cm` : 'keiner', F.cutWall > 0.05 ? 'bad' : F.cut > 0.02 ? 'warn' : 'ok'),
-    row('Stufen zur Tür', nS ? `${nS} × ${cm(F.rise / nS)} cm (${fmt(F.rise, 2)} m)` : 'ebenerdig', nS > 4 ? 'warn' : 'ok'),
+    row('OK Fußboden', `${nhn(F.fb)}<br><span class="muted">${fmt(F.fb - CFG.bach.H, 2)} m über dem Wasser (Aufmaß), ${cm(F.fbNoCut - F.fb)} cm tiefer als ohne Aushub</span>`, F.fb - CFG.bach.H >= 1.5 ? '' : 'warn'),
+    row('Aushub (bis 30 cm unter Fußboden, Böschung 1:1)', F.cut > 0.02 ? `bis ${cm(F.cut)} cm tief, ca. ${fmt(vol, 0)} m³ fest` : 'keiner', F.cutWall > 0.05 ? 'bad' : F.cut > 0.02 ? 'warn' : 'ok'),
+    F.cutWall > 0.05 ? row('Davon vor Mauer 3 (Mauerfuß frei)', `bis ${cm(F.cutWall)} cm`, 'bad') : '',
+    row(F.rise < 0 ? 'Stufen von der Ebene hinunter zur Tür' : 'Stufen zur Tür', nS ? `${nS} × ${cm(Math.abs(F.rise) / nS)} cm (${fmt(Math.abs(F.rise), 2)} m)` : 'ebenerdig', nS > 4 ? 'warn' : 'ok'),
     row(sat ? 'First' : 'Dach, hohe Seite', `${nhn(F.fb + ridge)}<br><span class="muted">${F.fb + ridge < beam ? fmt(beam - F.fb - ridge, 2) + ' m unter' : fmt(F.fb + ridge - beam, 2) + ' m über'} OK Betonbalken</span>`),
     row('Südostwand (zur Grenze) über Gelände', `Traufe ${fmt(eaveSE, 2)} m, ${sat ? 'Giebel' : 'hohe Seite'} ${fmt(gableSE, 2)} m`, (eaveSE + gableSE) / 2 <= 3 ? 'ok' : 'warn'),
     row('Brutto-Rauminhalt (grob)', `ca. ${fmt(bri, 0)} m³`, bri <= 75 ? 'ok' : 'warn'),
@@ -3657,10 +3663,10 @@ function renderSauna() {
   $('saNotes').innerHTML = [
     `<b>Platz:</b> Zwischen dem Fuß von Mauer 3 und der Böschungskante sind es ${fmt(C.wall + S.B + 2 * e + C.bank, 2)} m. Die Sauna braucht mit Eckvorstand ${fmt(S.B + 2 * e, 2)} m. ${C.bank < 0.3 ? 'Sie steht damit fast an der Böschung. Schmaler (Breite 2,0 m: der Gang am Ofen bleibt gerade 40 cm) oder Mauerabstand prüfen.' : ''}`,
     `<b>Länge:</b> Mauer 3 ist ${fmt(Math.hypot(juraWalls().m3.pts[1][0] - juraWalls().m3.pts[0][0], juraWalls().m3.pts[1][1] - juraWalls().m3.pts[0][1]), 2)} m lang. Mit ${fmt(S.T + 2 * e, 2)} m reicht die Sauna nach Nordwest vor die alte Betonmauer.`,
-    F.cutWall > 0.05 ? `<span style="color:var(--bad)">Der Fußboden liegt so tief, dass vor Mauer 3 bis ${cm(F.cutWall)} cm abgegraben würden. Eine Trockenmauer nicht unterschneiden: Fußboden höher legen oder mehr Abstand.</span>` : '',
-    `<b>Höhe:</b> ${S.fbAuto ? 'Der Fußboden liegt 30 cm über dem höchsten Gelände unter der Sauna, so muss nicht gegraben werden.' : 'Fußboden von Hand gesetzt.'} Das Gelände steigt hier von Nordwest nach Südost um ${cm(F.gMax - F.gMin)} cm, deshalb ${nS ? nS + ' Stufen an der Tür' : 'keine Stufen'}. Holz mindestens 30 cm über dem Gelände halten (Spritzwasser).`,
-    `<b>Hochwasser:</b> Der Fußboden liegt ${fmt(F.fb - CFG.bach.H, 2)} m über dem Wasserspiegel vom Aufmaß (Januar). Wie hoch der Bach bei Hochwasser steigt, weiß das Modell nicht.`,
-    `<b>Mauerseite:</b> Hinter der Sauna kommt Hangwasser durch die Mauer. Kies und Drainage am Mauerfuß, Bohlen dort nicht im Nassen. Der Dachüberstand (30 cm) reicht über den Spalt, die Traufe liegt über der Mauerkrone (${nhn(mauerT)}).`,
+    `<b>Höhe:</b> ${S.fbAuto ? 'Der Fußboden liegt 30 cm über dem höchsten Gelände unter der Sauna, so muss nicht gegraben werden.' : `Fußboden auf ${nhn(F.fb)}, ${cm(F.fbNoCut - F.fb)} cm tiefer als ohne Aushub (${nhn(F.fbNoCut)}).`} Das Gelände steigt hier von Nordwest nach Südost um ${cm(F.gMax - F.gMin)} cm. Im Modell wird bis 30 cm unter den Fußboden abgegraben (Holz über Spritzwasser), rundum mit Böschung 1:1. ${F.rise < 0 ? `Vor der Tür ein Podest in der Grube, ${nS === 1 ? 'eine Stufe' : nS + ' Stufen'} hinauf auf die Ebene.` : nS ? (nS === 1 ? 'Eine Stufe' : nS + ' Stufen') + ' an der Tür.' : ''}`,
+    F.cutWall > 0.05 ? `<span style="color:var(--bad)"><b>Mauer 3:</b> Vor der Mauer wird bis ${cm(F.cutWall)} cm tief abgegraben, der Fuß der Trockenmauer liegt dann frei. Vorher klären, wie die Mauer gesichert wird (tiefer gründen, Stützmauer oder Winkelstützwand am Fuß, mit Statiker). Ohne Sicherung: Fußboden höher oder mehr Abstand.</span>` : '',
+    `<b>Wasser:</b> Der Fußboden liegt ${fmt(F.fb - CFG.bach.H, 2)} m über dem Wasserspiegel vom Aufmaß (Januar), die Grubensohle ${fmt(cutLow + h0() - CFG.bach.H, 2)} m.${F.fb - CFG.bach.H < 1.5 ? ' So nah am Bach steht Grund- und Hangwasser schnell in der Grube: Drainage mit Ablauf zum Bach (oder Pumpe), Kiesbett, Fundament gegen Auftrieb und Unterspülung. Bei Hochwasser läuft die Grube zuerst voll.' : ''} Wie hoch der Bach bei Hochwasser steigt, weiß das Modell nicht.`,
+    `<b>Mauerseite:</b> Hinter der Sauna kommt Hangwasser durch die Mauer. Kies und Drainage am Mauerfuß, Bohlen dort nicht im Nassen. Der Dachüberstand (30 cm) reicht über den Spalt, die Traufe liegt ${F.fb + (sat ? SP.Ht : Math.min(SP.Hl, SP.Hr)) >= mauerT ? 'über' : 'unter'} der Mauerkrone (${nhn(mauerT)}).`,
     `<b>Strom:</b> Ein Elektroofen mit ${fmt(kw, 1)} kW braucht in der Regel 400 V. Erdkabel vom Haus, Luftlinie ca. ${fmt(Math.hypot(F.O[0], F.O[1]), 0)} m.`,
     `<b>Recht (nicht geprüft, keine Rechtsberatung):</b> Mit Elektroofen hat die Sauna keine Feuerstätte. Nach BayBO sind dann kleine Gebäude bis 75 m³ in der Regel verfahrensfrei (Art. 57) und mit höchstens 3 m mittlerer Wandhöhe an der Grenze zulässig (Art. 6 Abs. 7). Gemessen wird ab Gelände, der Sockel zählt mit: an der Südostwand Traufe ${fmt(eaveSE, 2)} m, Giebel ${fmt(gableSE, 2)} m, wie der Giebel angerechnet wird, bitte klären. Ein Holzofen ändert das. Am Bach zusätzlich klären: Anlage am Gewässer (Art. 20 BayWG) und ob die Ebene im Überschwemmungsgebiet liegt. Bei Gemeinde oder Landratsamt nachfragen.`,
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
