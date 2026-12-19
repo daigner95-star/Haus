@@ -45,18 +45,26 @@ const CFG = {
     over: 0.58,     // Außenkante Betonbalken über der Giebelflucht (Aufmaß: Mauerrücksprung, Neubau 0,70 m nordwestlich der Altbau-Ecke)
     depth: 2.93,    // Hauswand → Außenkante Betonbalken (Meterstab; passt zum Aufmaß)
     curb: 0.28, curbH: 0.27, // Betonbalken Breite / Höhe (Meterstab)
-    top: 0.15,      // OK Betonbalken über Gelände am Giebel (geschätzt)
+    top: 0.12,      // OK Betonbalken über Gelände am Südost-Giebel (Meterstab; der Boden dort wird gepflastert, Höhe flexibel)
     fill: 0.08,     // Kies liegt so weit unter OK Balken
     rail: 0.88,     // OK Handlauf über OK Balken (Meterstab)
     sideRail: 2.1,  // Länge des seitlichen Geländers ab Ecke Süd (Meterstab)
     board: 1.15,    // Hausecke → Ende Betonbalken (Foto; im Aufmaß endet der Mauerrücksprung an derselben Stelle)
+    door: 0.06,     // geplante Terrassenhöhe = Alu-Leiste an der Schiebetür, über OK Betonbalken (Meterstab)
+    fall: 0.02,     // Gefälle des Terrassenbelags von der Hauswand zum Hang
   },
   survey: { beam: 746.30 }, // OK Betonbalken in m ü. NHN: Mauerfuß an der Ecke Süd 744,64 (Aufmaß) + 1,65 m (Meterstab)
-  kalk: { gap: 0.9, v: -1.95, h: 1.1, d: 0.45 },   // Kalksteinmauer (nach dem Aufmaß gebaut): Lücke zur Terrassenmauer (Meterstab), Vorderkante, Höhe, Tiefe
+  kalk: { gap: 0.9, v: -1.95, h: 1.1, d: 0.45 },   // Mauer 1 (Jurakalk, nach dem Aufmaß gebaut): Lücke zur Terrassenmauer (Meterstab), Vorderkante, Höhe, Tiefe
+  // Mauern 2–4 aus Jurakalk (nach dem Aufmaß gebaut, Lage und Höhen aus den Fotos geschätzt). v = Vorderkante (bachseitig)
+  // in m ab Gartenfassade, a = Ende an der Treppe, b = Ende am Zaun bzw. am Steinhaufen; t = OK Mauer in m ü. NHN; n = Lagen.
+  // Mauer 2 und 3 stehen südöstlich der Treppe, Mauer 3 setzt die alte Betonmauer fort. Mauer 4 steht nordwestlich an der
+  // Bergseite des alten Wegs. Den Mauerfuß von Mauer 3 und 4 liefert das Aufmaß (Ebene am Bach, Weg, Grillplatz).
+  jura: { v2a: -4.45, v2b: -4.45, t2: 745.00, h2: 1.15, n2: 4, v3a: -7.20, v3b: -7.60, t3: 743.00, n3: 5, u4a: -2.0, v4a: -6.15, t4a: 743.30, u4b: -10.0, v4b: -5.95, t4b: 743.10, n4: 4, d: 0.5 },
   bach: { H: 740.5, width: 4.5, slope: 0.75, far: -1.5, minV: -4.0 }, // Wasserkante 740,44–740,57 m ü. NHN (Aufmaß); Breite und Gegenufer angenommen
   zaunNb: { newV0: -2.6, newV1: 1.0 },            // die zwei neuen Sichtschutzelemente des Nachbarn (aus Fotos)
-  // Geplante Treppe: Beton-Blockstufen auf dem bestehenden Weg. Oben ein Podest auf Terrassenhöhe, dann in der Lücke
-  // zwischen Terrassenmauer und Kalksteinmauer hinunter, im Bogen nach Westen und hinunter auf die Ebene am Bach.
+  // Geplante Treppe: Leisten- oder Kantensteine als Stirn, Terrassenplatten als Auftritt, auf dem bestehenden Weg. Oben ein
+  // Podest (eine Stufe zur Terrasse erlaubt), dann in der Lücke zwischen Terrassenmauer und Mauer 1 hinunter, im Bogen nach
+  // Westen, am Fuß von Mauer 4 entlang und hinunter auf die Ebene am Bach. Planung 18 / 27 / 30 (Bleistift am Betonbalken).
   // ---- Straßenseite (Hof) und Grenze zum Nachbarn Nordwest: Lage aus Kataster, Bauteile grob nach Fotos vom 23.11. ----
   vp: {
     garage: { gap: 0.5, v0: 14.8, L: 8.33, W: 6.00, oh: 0.5, eave: 2.853, ridge: 4.316, src: 'aufmass' }, // Plan Garage: außen 6,00 × 8,33 m, 0,5 m Abstand und Dachüberstand, DN 26°, Wandhöhe 3,00 m (Traufe = Unterkante Schalung an der Außenwand), First +4,48 über Boden; Lage: 5,2 m ab Hausfront, 7,5 m bis Straße (Plan)
@@ -77,9 +85,11 @@ const CFG = {
     on: true,
     w: 0.80,       // Laufbreite
     side: 0.05,    // Abstand zur Terrassenmauer
-    s: 0.18,       // Stufenhöhe = Höhe der Blockstufe
-    a: 0.27,       // Auftritt in der Lauflinie (Mitte)
+    s: 0.18,       // Ziel-Steigung; die tatsächliche ergibt sich aus Gesamthöhe / Zahl der Stufen
+    a: 0.27,       // Auftritt in der Lauflinie (Mitte); Platte 3 cm tiefer (Überstand)
     r: 1.2,        // Bogenradius der Lauflinie
+    pod: 1.15,     // Tiefe des oberen Podests ab Hauswand (= Breite des Zugangs von der Terrasse)
+    pz: -0.11,     // Podest an der Treppenkante über OK Betonbalken (−0,11: 26 × 18 cm bis zur Ebene am Bach, bündig mit dem Giebelboden)
     showOld: true, // bestehenden Weg (alte Treppe laut Aufmaß) mit Höhen einblenden
   },
 };
@@ -243,6 +253,12 @@ function boundaryUAt(v) { // u der Grenze zum Nachbarn auf Höhe v (oberhalb des
 
 // u der Kalksteinmauer-Stirn: Außenfläche der Terrassenmauer (5 cm vor dem Betonbalken) plus Lücke
 function kalkU0() { return CFG.terrasse.over + 0.05 + CFG.kalk.gap; }
+function kalkV() { return Math.max(CFG.kalk.v, -CFG.terrasse.depth + 0.3); } // Vorderkante Mauer 1
+// Geplanter Terrassenbelag (Modellhöhe): an der Hauswand auf Höhe der Alu-Leiste, mit Gefälle zum Hang
+function terrLevel(v) { const T = CFG.terrasse; return T.top + T.door - T.fall * Math.max(0, -v); }
+function podDepth() { return Math.max(0.8, Math.min(CFG.stair.pod, CFG.terrasse.depth - 0.5)); }
+// Oberes Podest: Höhe an der Treppenkante, bezogen auf OK Betonbalken; es fällt wie der Belag mit 2 % zur Treppe
+function podTop() { return CFG.terrasse.top + CFG.stair.pz; }
 // ---- Aufmaß des Vermessers (16.01.2024, Höhen DHHN2016) in Modellkoordinaten ----
 // P: Geländepunkte [u, v, Höhe m ü. NHN], T: Dreiecksnetz des Vermessers, bach: Wasserkante,
 // zaun: aufgenommener Zaun an der Grenze zum Nachbarn, treppe/kanten/mauer: Bestandslinien 2024.
@@ -297,8 +313,48 @@ function waterV(u) {
   for (let i = 1; i < n; i++) if (u <= Wl[i][0]) { a = Wl[i - 1]; b = Wl[i]; break; }
   return Math.min(CFG.bach.minV, a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]));
 }
+// ---- Jurakalk-Mauern im Hang ----
+// Alte Betonmauer unter dem schrägen Treppenlauf (Bestand, Aufmaß): Vorderkante am Fuß, OK an der Bergseite
+const BETON = { pts: [[-1.81, -7.05, 742.46], [0.03, -7.19, 742.80], [2.03, -7.22, 742.90]], d: 0.30 };
+let _jwKey = '', _jw = null;
+// Alle Mauern: pts = Vorderkante [u, v, OK Mauer in Modellhöhe], aufsteigend in u; d = Tiefe; foot = Mauerfuß (null: aus dem Gelände davor)
+function juraWalls() {
+  const J = CFG.jura, K = CFG.kalk, T = CFG.terrasse, key = [Object.values(J), Object.values(K), T.over, T.depth, T.top, CFG.survey.beam].join();
+  if (key === _jwKey) return _jw;
+  const H0 = h0(), uK = kalkU0(), kv = kalkV(), uF = (v) => boundaryUAt(v) - 0.35, srt = (a) => a.sort((p, q) => p[0] - q[0]);
+  const uB = BETON.pts[BETON.pts.length - 1][0] + 0.02;
+  _jw = {
+    m1: { id: 1, name: 'Mauer 1', pts: [[uK, kv, 0.06], [uF(kv), kv, 0.06]], d: K.d, foot: -K.h, n: 3, src: 'm' },
+    m2: { id: 2, name: 'Mauer 2', pts: srt([[uK, J.v2a, J.t2 - H0], [uF(J.v2b), J.v2b, J.t2 - H0]]), d: J.d, foot: J.t2 - J.h2 - H0, n: J.n2, src: 'g' },
+    m3: { id: 3, name: 'Mauer 3', pts: srt([[uB, J.v3a, J.t3 - H0], [uF(J.v3b), J.v3b, J.t3 - H0]]), d: J.d, foot: null, n: J.n3, src: 'g' },
+    m4: { id: 4, name: 'Mauer 4', pts: srt([[J.u4a, J.v4a, J.t4a - H0], [J.u4b, J.v4b, J.t4b - H0]]), d: J.d, foot: null, n: J.n4, src: 'g' },
+    beton: { id: 0, name: 'Betonmauer (Bestand)', pts: BETON.pts.map(([u, v, t]) => [u, v, t - H0]), d: BETON.d, foot: null, n: 1, beton: true },
+  };
+  _jwKey = key; return _jw;
+}
+const wallV = (w, u) => lerpPts(u, w.pts.map(p => [p[0], p[1]]));   // Vorderkante bei u
+const wallT = (w, u) => lerpPts(u, w.pts.map(p => [p[0], p[2]]));   // OK Mauer bei u
+// Südost (Treppe bis Zaun): Mauer 1 → Beet → Mauer 2 → Beet → Mauer 3 bzw. alte Betonmauer → Ebene am Bach.
+// Hinter jeder Mauer liegt der Boden 6 cm unter der Mauerkrone, davor auf dem Mauerfuß; dazwischen gleichmäßig geneigt.
+function terrSE(u, v, hs, W) {
+  const H0 = h0(), kv = W.m1.pts[0][1], v2 = wallV(W.m2, u), d2 = W.m2.d, lw = u < W.m3.pts[0][0] ? W.beton : W.m3, vL = wallV(lw, u), dL = lw.d;
+  const ramp = (va, ha, vb, hb) => ha + (hb - ha) * clamp01((v - va) / ((vb - va) || 1e-9));
+  if (v >= v2 + 0.05) return ramp(v2 + d2, wallT(W.m2, u) - 0.06, kv, W.m1.foot);          // Beet zwischen Mauer 1 und 2
+  if (v >= vL + 0.05) return ramp(vL + dL, wallT(lw, u) - 0.06, v2, W.m2.foot);            // Beet zwischen Mauer 2 und Mauer 3
+  if (v >= vL - 0.9) return Math.min(hs, surveyH(u, vL - 0.9) - H0);                       // Mauerfuß auf der Ebene am Bach
+  return hs;
+}
+// Nordwest (Mauer 4 an der Bergseite des alten Wegs): dahinter bis 6 cm unter die Krone aufgefüllt, davor Weg bzw. Grillplatz
+function terrNW(u, v, hs, w) {
+  const ua = w.pts[0][0], ub = w.pts[w.pts.length - 1][0], out = Math.max(ua - u, u - ub, 0);
+  if (out >= 0.6) return hs;
+  const uc = Math.max(ua, Math.min(ub, u)), vf = wallV(w, uc);
+  if (v < vf - 0.3 || v > vf + 3) return hs;
+  const h = v >= vf + 0.05 ? Math.max(hs, wallT(w, uc) - 0.06) : Math.min(hs, surveyH(uc, vf - 0.3) - h0());
+  return hs + (h - hs) * (1 - out / 0.6);
+}
 // Geländehöhe ohne die geplante Treppe (0 = Gelände am Südost-Giebel): Hang, Ufer und Fläche unter der Terrasse nach dem
-// Aufmaß 2024. Seither gebaut und hier ergänzt: das aufgefüllte Beet hinter der Kalksteinmauer. Straßenseite und
+// Aufmaß 2024. Seither gebaut und hier ergänzt: die vier Jurakalk-Mauern mit den Beeten dahinter. Straßenseite und
 // Giebelgarten bleiben wie im Sichtschutz-Modell eben auf 0.
 function groundNat(u, v) {
   if (v >= 0.8) return 0;
@@ -308,7 +364,11 @@ function groundNat(u, v) {
     return lvl + (B.far - lvl) * clamp01((-s - B.width) / 4);
   }
   let h = Math.max(surveyH(u, v) - h0(), lvl);
-  const uK = kalkU0(), kv = K.v;
+  const uK = kalkU0(), kv = kalkV(), Wj = juraWalls();
+  if (v <= kv + 0.05 && v > -9.5) {
+    if (u > uK) { const w = clamp01((u - uK) / 0.3) * (1 - clamp01((u - boundaryUAt(v)) / 1.5)); if (w > 0) h += (Math.max(terrSE(u, v, h, Wj), lvl) - h) * w; }
+    else if (u < 0) h = terrNW(u, v, h, Wj.m4);
+  }
   if (v > kv + 0.05 && u > uK) {
     const uG = !CFG.stair.on && v > kv + K.d + 0.15 ? uK + 0.45 : uK;          // hinter dem Mauerkopf weitet sich die Lücke (heute: Paletten)
     const fNb = clamp01((u - boundaryUAt(v)) / 1.5);                           // auf dem Grund des Nachbarn läuft die Auffüllung aus (Annahme)
@@ -324,10 +384,10 @@ function groundNat(u, v) {
 // Höhe, die der bestehende Weg dort laut Aufmaß hat.
 const STAIR_KINK_V = -4.55, STAIR_ROUTE = [[-1.9, -6.6], [-4.35, -6.7], [-4.35, -7.95]];
 let _spKey = '', _sp = null;
-function stairPlan() {
+function stairPlan(nFix) { // nFix: Zahl der Steigungen vorgeben (Vergleich), sonst aus der Stufenhöhe
   const S = CFG.stair, T = CFG.terrasse, key = JSON.stringify([S, T, CFG.survey]);
-  if (key === _spKey) return _sp;
-  const u0 = T.over + 0.05 + S.side, u1 = u0 + S.w, uc = (u0 + u1) / 2, top = T.top, vTop = -Math.min(T.board, T.depth - 0.5), H0 = h0();
+  if (!nFix && key === _spKey) return _sp;
+  const u0 = T.over + 0.05 + S.side, u1 = u0 + S.w, uc = (u0 + u1) / 2, top = podTop(), vTop = -podDepth(), H0 = h0();
   const nodes = [[uc, vTop], [uc, STAIR_KINK_V], ...STAIR_ROUTE], path = [], arcs = [];
   const add = (u, v) => { const q = path[path.length - 1], d = q ? Math.hypot(u - q.u, v - q.v) : 0; if (!q || d > 1e-6) path.push({ u, v, s: q ? q.s + d : 0 }); };
   const line = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.05)); for (let i = 0; i <= n; i++) add(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); };
@@ -344,21 +404,38 @@ function stairPlan() {
   }
   line(cur, nodes[nodes.length - 1]);
   const L = path[path.length - 1].s, end = nodes[nodes.length - 1];
-  const bot = surveyH(end[0], end[1]) - H0, H = Math.max(0.3, top - bot), n = Math.max(2, Math.round(H / S.s)), s = H / n;
-  // Podeste an den Bögen: nach so vielen Steigungen, dass die Höhe des bestehenden Wegs am Knick getroffen wird
-  const ks = []; let last = 0;
-  for (let j = 1; j < nodes.length - 1; j++) { const k = Math.max(last + 1, Math.min(n - (nodes.length - 1 - j), Math.round((top - (surveyH(nodes[j][0], nodes[j][1]) - H0)) / s))); ks.push(k); last = k; }
-  const steps = []; let sp = 0, li = 0;
-  for (let i = 1; i < n; i++) {
-    const land = i === ks[li], len = land ? Math.max(0.8, arcs[li].s1 + 0.1 - sp) : S.a; if (land) li++;
-    steps.push({ i, z: top - i * s, s0: sp, s1: sp + len, land }); sp += len;
+  const bot = surveyH(end[0], end[1]) - H0, H = Math.max(0.3, top - bot), n = nFix || Math.max(2, Math.round(H / S.s)), s = H / n;
+  // Podeste an den Bögen. Ausgangspunkt: so viele Steigungen, dass die Höhe des bestehenden Wegs am Knick getroffen wird.
+  // Dann je Podest eine Steigung mehr oder weniger, wenn die Läufe dadurch vor den Bögen enden. Die Stufen werden neu
+  // gebaut, die Höhe des Wegs zählt am ersten Bogen wenig, am Fuß von Mauer 4 (zweiter Bogen, Wegende) dreifach.
+  const nL = nodes.length - 2, hp = nodes.slice(1, -1).map(q => surveyH(q[0], q[1]) - H0), WGT = [1, 3, 3];
+  const layout = (ks) => {
+    const steps = []; let sp = 0, li = 0;
+    for (let i = 1; i < n; i++) {
+      const land = i === ks[li], len = land ? Math.max(0.8, arcs[li].s1 + 0.1 - sp) : S.a; if (land) li++;
+      steps.push({ i, z: top - i * s, s0: sp, s1: sp + len, land }); sp += len;
+    }
+    return { steps, sp };
+  };
+  const k0 = []; let last = 0;
+  for (let j = 0; j < nL; j++) { const k = Math.max(last + 1, Math.min(n - (nL - j), Math.round((top - hp[j]) / s))); k0.push(k); last = k; }
+  let best = null;
+  for (let c = 0; c < 3 ** nL; c++) {
+    const ks = k0.map((k, j) => k + (Math.floor(c / 3 ** j) % 3) - 1);
+    if (ks[0] < 1 || ks[nL - 1] > n - 1 || ks.some((k, j) => j && k <= ks[j - 1])) continue;
+    const { steps, sp } = layout(ks), lands = steps.filter(t => t.land);
+    let score = 5 * Math.max(0, sp - L);
+    for (let j = 0; j < nL; j++) score += WGT[j] * Math.abs(top - ks[j] * s - hp[j]) + 5 * Math.max(0, lands[j].s0 - arcs[j].s0 - 0.03);
+    if (!best || score < best.score - 1e-9) best = { score, ks, steps, sp };
   }
+  const { ks, steps, sp } = best;
   const slack = L - sp; // Rest der Achse: dem letzten Podest zuschlagen, damit die letzte Stufe am Wegende sitzt
   if (slack > 0) { let hit = false; for (const st of steps) { if (hit) { st.s0 += slack; st.s1 += slack; } else if (st.i === ks[ks.length - 1]) { st.s1 += slack; hit = true; } } }
   const us = path.map(q => q.u), vs = path.map(q => q.v);
-  _spKey = key; _sp = { u0, u1, uc, top, vTop, bot, H, n, s, ks, steps, path, arcs, nodes, L, slack, sEnd: steps.length ? steps[steps.length - 1].s1 : 0,
+  const plan = { u0, u1, uc, top, vTop, bot, H, n, s, ks, steps, path, arcs, nodes, L, slack, sEnd: steps.length ? steps[steps.length - 1].s1 : 0,
     bb: [Math.min(...us) - 1.2, Math.max(...us) + 1.2, Math.min(...vs) - 1.2, Math.max(...vs) + 1.2] };
-  return _sp;
+  if (!nFix) { _spKey = key; _sp = plan; }
+  return plan;
 }
 function stairAt(P, s) { // Punkt und Richtung der Laufachse bei der Bogenlänge s (über die Enden hinaus gerade verlängert)
   const p = P.path; let i = 1;
@@ -411,8 +488,42 @@ function stairChecks() {
     flight, flightL: lv(flight <= 18, flight <= 21),
     clear, wL: lv(clear >= 0.02 && S.w >= 0.8, clear >= 0 && S.w >= 0.6),
     maxFill, iFill, maxCut, iCut, podFill: P.top - groundNat(P.uc, P.vTop + 0.3),
-    lands, blocks: P.steps.filter(t => !t.land).length, dBlock: P.s - S.s,
+    lands, treads: P.steps.filter(t => !t.land).length, margins: flightMargins(P),
+    ...podChecks(P),
   };
+}
+// Anschlüsse oben: Terrasse (Alu-Leiste, Gefälle) und Giebelgarten; unten: Platz vor der letzten Stufe bis zur Uferkante
+function stepL(d) { const x = Math.abs(d); return x <= 0.015 || (x >= 0.10 && x <= 0.19) ? 'ok' : (x <= 0.04 || x <= 0.36 ? 'warn' : 'bad'); } // bündig oder eine Stufe
+function podChecks(P, top = P.top) {
+  const T = CFG.terrasse, lv = (ok, warn) => ok ? 'ok' : (warn ? 'warn' : 'bad'), pd = podDepth();
+  const door = T.top + T.door, podIn = top + T.fall * pd;                   // Podest an der Hauswand (gleiche Neigung wie der Belag)
+  const dTer = terrLevel(-pd) - top;                                        // + = Stufe von der Terrasse hinunter aufs Podest
+  const gNow = groundNat((T.over + kalkU0()) / 2, 0.9), gStep = podIn - gNow; // + = Podest über dem heutigen Giebelboden
+  const end = P.nodes[P.nodes.length - 1], prev = P.nodes[P.nodes.length - 2], L = Math.hypot(end[0] - prev[0], end[1] - prev[1]);
+  const du = (end[0] - prev[0]) / L, dv = (end[1] - prev[1]) / L; let free = 0;
+  while (free < 6 && waterV(end[0] + du * free) < end[1] + dv * free - 0.3) free += 0.05; // bis 0,3 m vor die Wasserkante
+  const pass = Math.min(pd, T.depth - Math.min(T.sideRail, T.depth - 0.2));  // Durchgang Terrasse → Podest: Geländerende bis Hauswand
+  return {
+    door, podIn, dTer, dTerL: stepL(dTer), gNow, gStep, gL: lv(Math.abs(gStep) <= 0.05, Math.abs(gStep) <= 0.19),
+    podD: pd, podL: lv(pd >= 1.0, pd >= 0.9), free, freeL: lv(free >= 1.0, free >= 0.6), pass, passL: lv(pass >= 0.9, pass >= 0.7),
+  };
+}
+// Läufe zwischen den Podesten: + = der letzte Tritt endet so weit vor dem Bogen, − = Tritte reichen in den Bogen (keilförmig)
+function flightMargins(P) { return P.steps.filter(t => t.land).map((t, j) => P.arcs[j] ? P.arcs[j].s0 - t.s0 : 0); }
+// Vergleich: Podesthöhe für genau die Ziel-Steigung bei n Stufen (Austritt unten fest), mit den Anschlüssen oben
+function stairOptions() {
+  const S = CFG.stair, T = CFG.terrasse, P0 = stairPlan(), out = [], n0 = Math.round(P0.H / S.s);
+  const save = S.pz;
+  for (let n = n0 - 2; n <= n0 + 2; n++) {
+    if (n < 2) continue;
+    S.pz = Math.round((P0.bot + n * S.s - T.top) * 100) / 100;              // auf cm gerundet, wie gebaut
+    const P = stairPlan(n), C = podChecks(P), M = flightMargins(P);
+    const flight = Math.max(...[...P.ks, P.n].map((k, i, a) => k - (i ? a[i - 1] : 0)));
+    out.push({ n, pz: S.pz, top: P.top, s: P.s, dTer: C.dTer, dTerL: C.dTerL, gStep: C.gStep, gL: C.gL, mMin: Math.min(...M), flight,
+      fitL: Math.min(...M) >= -0.05 ? 'ok' : (Math.min(...M) >= -0.3 ? 'warn' : 'bad'), cur: Math.abs(save - S.pz) < 0.005 });
+  }
+  S.pz = save;
+  return out;
 }
 
 // Wirksame Maße einer Pflanze im gewählten Zeitpunkt
@@ -697,7 +808,7 @@ function vpCoverage(plants, season, stage, grp, tgt) {
   for (const w of grp.wins) for (const o of w.pts) for (const t of T) { s += 1 - rayT(o, t, crowns); n++; }
   return n ? s / n : 0;
 }
-if (typeof module !== 'undefined') module.exports = { CFG, NWB, nwU, VP, ZAUN, vpGroups, vpTargets, vpCrowns, vpCoverage, nbFrame, polyArea, SPECIES, STAGES, coverage, terraceTargets, plantChecks, distToBoundary, boundaryUAt, crown, crown0, dims, inPoly, groundH, groundNat, surveyH, waterV, h0, bachLevel, stairPlan, stairAt, stairZ, stairChecks, TIN, SURVEY };
+if (typeof module !== 'undefined') module.exports = { CFG, NWB, nwU, VP, ZAUN, vpGroups, vpTargets, vpCrowns, vpCoverage, nbFrame, polyArea, SPECIES, STAGES, coverage, terraceTargets, plantChecks, distToBoundary, boundaryUAt, crown, crown0, dims, inPoly, groundH, groundNat, surveyH, waterV, h0, bachLevel, stairPlan, stairAt, stairZ, stairChecks, stairOptions, podChecks, flightMargins, podTop, terrLevel, juraWalls, wallV, wallT, kalkU0, kalkV, TIN, SURVEY };
 // ===== CORE ENDE =====
 
 // ===== APP =====
@@ -866,10 +977,15 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
     <section class="tabpane" id="p-st" role="tabpanel" aria-labelledby="t-st" hidden>
       <div class="vdesc">
         <h2>Treppe zum Bach</h2>
-        <p class="small muted">Beton-Blockstufen auf dem bestehenden Weg. Oben ein Podest auf Terrassenhöhe, von dem man auf die Terrasse und in den Giebelgarten kommt. Dann in der Lücke zwischen Terrassenmauer und Kalksteinmauer hinunter, im Bogen nach Westen wie die alte Treppe und weiter auf die Ebene am Bach, 1 m über dem Wasser.</p>
+        <p class="small muted">Stufen aus Leisten- oder Kantensteinen mit Terrassenplatten, auf dem bestehenden Weg. Oben ein Podest mit 2 % Gefälle wie die Terrasse (Alu-Leiste an der Schiebetür), von dem man auf die Terrasse und in den Giebelgarten kommt. Zur Terrasse darf eine Stufe führen. Dann in der Lücke zwischen Terrassenmauer und Mauer 1 hinunter, an Mauer 2 vorbei im Bogen nach Westen wie die alte Treppe, schräg hinunter, am Fuß von Mauer 4 entlang und auf die Ebene am Bach, 1 m über dem Wasser.</p>
         <div class="row"><button class="btn" id="stView">Im Modell zeigen</button><label class="small"><input type="checkbox" id="st-on" style="accent-color:var(--accent)"> Treppe einblenden</label><label class="small"><input type="checkbox" id="st-old" style="accent-color:var(--accent)"> Bestehenden Weg mit Höhen zeigen</label></div>
       </div>
       <div><div class="tablewrap"><table id="stRes"></table></div></div>
+      <div>
+        <h3>Wie viele Stufen?</h3>
+        <div class="tablewrap"><table id="stOpt"></table></div>
+        <p class="small muted" id="stOptNote"></p>
+      </div>
       <div>
         <h3>Längsschnitt</h3>
         <div id="stSec"></div>
@@ -878,6 +994,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <div><h3>Maße der Treppe</h3></div>
       <div class="assume" id="stFields"></div>
       <ul class="tight small" id="stNotes"></ul>
+      <div><h3>Noch offen</h3><ol class="small" id="stOpen"></ol></div>
     </section>
 
     <section class="tabpane" id="p-as" role="tabpanel" aria-labelledby="t-as" hidden>
@@ -940,7 +1057,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
           <tr><td>Kiesstreifen am Giebel bis zum Beet</td><td class="n">1,6 m</td></tr>
         </table></div>
       </div>
-      <p class="small muted">Nicht modelliert: Gerüst, Möbel und Baumaterial auf der Terrasse, Balkongeländer des Nachbarn als Sichtschutz, Fenster und Türen des Nachbarn hinter dem Balkon. Der Hang zeigt den Stand des Aufmaßes vom Januar 2024, also vor dem Einbau der Jurakalk-Blöcke und der Terrassen im Hang. Ergänzt sind nur die obere Kalksteinmauer und das Beet. Die Höhen des bestehenden Wegs und der alten Treppe gelten nach deiner Angabe unverändert. Bachbreite und Gegenufer sind angenommen. Straßenseite und Giebelgarten sind als ebene Fläche gerechnet.</p>
+      <p class="small muted">Nicht modelliert: Gerüst, Möbel und Baumaterial auf der Terrasse, Balkongeländer des Nachbarn als Sichtschutz, Fenster und Türen des Nachbarn hinter dem Balkon. Der Hang folgt dem Aufmaß vom Januar 2024. Ergänzt sind die vier Jurakalk-Mauern, die seither gebaut wurden, mit den Beeten dahinter: Lage, Höhe und Zahl der Lagen von Mauer 2–4 sind aus den Fotos geschätzt, die Beete dazwischen gleichmäßig geneigt angenommen. Der Mauerfuß von Mauer 3 und 4 kommt aus dem Aufmaß. Die Höhen des bestehenden Wegs und der alten Treppe gelten nach deiner Angabe unverändert. Bachbreite und Gegenufer sind angenommen. Straßenseite und Giebelgarten sind als ebene Fläche gerechnet.</p>
     </section>
 
     <section class="tabpane" id="p-hi" role="tabpanel" aria-labelledby="t-hi" hidden>
@@ -1041,9 +1158,9 @@ const ST = {
 // Pflanzen auf der Straßenseite bzw. am NW-Giebel gehören nicht zu den Sichtschutz-Varianten am Südost-Giebel
 const isVP = (p) => p.v > CFG.haus.v1 + 0.05 || p.u < CFG.haus.u0 - 0.05;
 const LS_KEY = 'haus-garten-v1';
-const SITE_KEYS = ['terrasse', 'kalk', 'bach', 'zaunNb', 'stair', 'survey'];
+const SITE_KEYS = ['terrasse', 'kalk', 'jura', 'bach', 'zaunNb', 'stair', 'survey'];
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), vp: CFG.vp, ga: CFG.ga })); } catch (e) { /* ignorieren */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: ST.variant, plants: ST.plants, balcony: CFG.balcony, terrace: CFG.terrace, floor0: CFG.haus.floor0, lattice: CFG.lattice, site2: Object.fromEntries(SITE_KEYS.map(k => [k, CFG[k]])), siteRev: 2, vp: CFG.vp, ga: CFG.ga })); } catch (e) { /* ignorieren */ }
 }
 function load() {
   try {
@@ -1075,6 +1192,7 @@ function load() {
       if (s.vp.b1 && B1_TREES[s.vp.b1.tree]) CFG.vp.b1.tree = s.vp.b1.tree; else ST.b1Migrate = true;
       if (s.vp.b1) for (const f of ['zaun', 'mulch']) if (typeof s.vp.b1[f] === 'boolean') CFG.vp.b1[f] = s.vp.b1[f];
     }
+    if (s.site2 && s.siteRev !== 2 && s.site2.terrasse) delete s.site2.terrasse.top; // jetzt gemessen (12 cm), alte Schätzung verwerfen
     if (s.site2) for (const k of SITE_KEYS) if (s.site2[k]) for (const [f, x] of Object.entries(s.site2[k])) if (f in CFG[k] && typeof x === typeof CFG[k][f] && (typeof x === 'boolean' || isFinite(x))) CFG[k][f] = x;
     return true;
   } catch (e) { return false; }
@@ -1135,8 +1253,8 @@ function stoneTexture() { // Natursteinmauer: graue Bruchsteine in Mörtel, kach
 Object.assign(MAT, {
   stone: lam(0xffffff, { map: stoneTexture() }), concrete: lam(0xbdbab1), gravel: lam(0xa69e92), galv: lam(0xaab1b4),
   kalk: [lam(0xd6c69c), lam(0xc9b88c), lam(0xddcfaa)], water: lam(0x5f8ea6, { transparent: true, opacity: 0.9 }),
-  pallet: lam(0x8a6f52), chest: lam(0x5e5046), stepC: lam(0x8f7466), deck: lam(0x8a7458), outer: lam(0x7b955a),
-  glassNb: lam(0xa9c2b4, { transparent: true, opacity: 0.6 }), blockstep: lam(0xb7b4ac), stairBlock: lam(0xb7b4ac, { side: THREE.DoubleSide }), stairLand: lam(0xa9a69e, { side: THREE.DoubleSide }), stairBase: lam(0x7d7a74, { side: THREE.DoubleSide }),
+  pallet: lam(0x8a6f52), chest: lam(0x5e5046), paving: lam(0xc8c2b4), stepC: lam(0x8f7466), deck: lam(0x8a7458), outer: lam(0x7b955a),
+  glassNb: lam(0xa9c2b4, { transparent: true, opacity: 0.6 }), blockstep: lam(0xb7b4ac), stairBlock: lam(0xb7b4ac, { side: THREE.DoubleSide }), stairLand: lam(0xa9a69e, { side: THREE.DoubleSide }), stairBase: lam(0x7d7a74, { side: THREE.DoubleSide }), stairKerb: lam(0x8f8b83, { side: THREE.DoubleSide }),
 });
 function clearGroup(g) {
   g.traverse(o => { if (o.geometry && o.geometry !== ICO) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } });
@@ -1253,6 +1371,8 @@ function buildTerrain() {
   [T.uA + e, T.over - e, kalkU0(), kalkU0() + 0.45].forEach(x => pair(us, x));
   [-T.depth + e, -e, kv + 0.05, kv + K.d + 0.15].forEach(x => pair(vs, x));
   if (CFG.stair.on) pair(vs, stairPlan().vTop + 0.02);
+  const Wj = juraWalls(); // feine Linien an den Mauern, damit der Geländesprung hinter der Mauerfront liegt
+  for (const w of [Wj.m2, Wj.m3, Wj.m4, Wj.beton]) { const vv = w.pts.map(q => q[1]); for (let v = Math.min(...vv) - 0.15; v <= Math.max(...vv) + 0.2; v += 0.05) vs.push(v); }
   ground = gridMesh(uniq(us), uniq(vs), (u, v, i, j, nu, nv) => groundH(u, v) - (i === 0 || j === 0 || i === nu - 1 || j === nv - 1 ? 1.5 : 0), groundMat, true);
   ground.receiveShadow = true; terrGrp.add(ground);
   const ou = [GA.u0, GA.u1], ov = [GA.v0, GA.v1];
@@ -1271,7 +1391,7 @@ function buildTerrain() {
   req();
 }
 // begehbare Oberfläche: Gelände bzw. Kies der Terrasse
-function surfaceH(u, v) { const T = CFG.terrasse; return (u > T.uA && u < T.over && v > -T.depth && v < 0) ? T.top - T.fill : groundH(u, v); }
+function surfaceH(u, v) { const T = CFG.terrasse; return (u > T.uA && u < T.over && v > -T.depth && v < 0) ? (CFG.stair.on ? terrLevel(v) : T.top - T.fill) : groundH(u, v); }
 function drawGround() {
   const c = gCanvas.getContext('2d'), P = GA.px;
   const X = (u) => (u - GA.u0) * P, Y = (v) => (GA.v1 - v) * P;
@@ -1284,6 +1404,11 @@ function drawGround() {
   const T27 = CFG.terrasse, K = CFG.kalk, Bc = CFG.bach, ub = T27.over, uK = kalkU0(), kv = Math.max(K.v, -T27.depth + 0.3), vP = kv + K.d + 0.15;
   poly([[ub, -T27.depth - 0.5], [uK, -T27.depth - 0.5], [uK, vP], [uK + 0.45, vP], [uK + 0.45, 0.6], [ub, 0.6]], '#b2a792');
   poly([[uK, kv + 0.05], [boundaryUAt(kv) - 0.25, kv + 0.05], [boundaryUAt(7.7) - 0.25, 7.7], [1.6, 7.7], [1.6, 0.6], [uK + 0.45, 0.6], [uK + 0.45, vP], [uK, vP]], winter ? '#86876c' : '#6f9450');
+  // Beete auf den Terrassen hinter den Jurakalk-Mauern
+  const Wj = juraWalls(), bed = winter ? '#87856a' : '#76914f', fr = (w) => w.pts.map(q => [q[0], q[1]]), bk = (w) => w.pts.map(q => [q[0], q[1] + w.d]).reverse();
+  poly(fr(Wj.m1).concat(bk(Wj.m2)), bed);
+  poly([[uK + 0.3, Wj.m2.pts[0][1]]].concat(fr(Wj.m2).slice(1), bk(Wj.m3), [[Wj.m3.pts[0][0], Wj.beton.pts[2][1] + Wj.beton.d], [uK + 0.3, Wj.beton.pts[2][1] + Wj.beton.d]]), bed);
+  poly(Wj.m4.pts.map(q => [q[0], q[1] + Wj.m4.d]).concat(Wj.m4.pts.map(q => [q[0], q[1] + 1.4]).reverse()), bed);
   // Bach mit Böschungen, Gegenufer mit Weg
   const wline = (off) => { const a = []; for (let u = GA.u0; u <= GA.u1 + 1e-6; u += 1) a.push([u, waterV(u) + off]); return a; };
   const band = (o1, o0, fill) => poly(wline(o1).concat(wline(o0).reverse()), fill);
@@ -1497,21 +1622,59 @@ function buildTerrasse(g) {
   g.add(railT([T.uA, vT - 0.11], [T.uA, -0.05], [-1, 0], top, T.rail, posts(T.depth), true));               // Nordwest-Ende (Annahme)
   const lb = label('Terrasse', { size: 0.4, bg: 'rgba(156,90,34,0.92)' }); lb.position.copy(W((T.uA + ub) / 2, top + T.rail + 0.45, vT - 0.2)); g.add(lb);
 }
-function buildKalk(g) {
-  const T = CFG.terrasse, K = CFG.kalk, R = rng(31), uK = kalkU0(), kv = Math.max(K.v, -T.depth + 0.3), hc = K.h / 3, uEnd = boundaryUAt(kv) - 0.35;
-  // Kalksteinmauer: drei Lagen grobe Blöcke, untere Lagen stehen etwas vor
-  for (let c = 0; c < 3; c++) {
-    const z0 = -K.h + c * hc, front = kv - (2 - c) * 0.05;
-    for (let u = uK - (2 - c) * 0.04; u < uEnd - 0.2;) {
-      let len = 0.75 + R() * 0.5; if (uEnd - (u + len) < 0.45) len = uEnd - u;
-      g.add(box(u, u + len - 0.02, front + R() * 0.03, kv + K.d, z0 - (c ? 0 : 0.2), z0 + hc - 0.012 + (c === 2 ? 0.06 : 0), MAT.kalk[Math.floor(R() * 3)]));
-      u += len;
+// Jurakalk-Mauer entlang der Vorderkante: Lagen grober Blöcke, jede tiefere Lage steht etwas vor (Anzug). Die Lagenhöhe
+// ergibt sich aus der größten sichtbaren Höhe und der Zahl der Lagen; am Fuß reichen die Blöcke 15 cm in den Boden.
+function footAt(w, u) { return w.foot != null ? w.foot : groundH(u, wallV(w, u) - 0.12); }
+function buildWall(g, w, R) {
+  const P = w.pts, S = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (w.beton) { // alte Betonmauer: glatte Scheibe, Krone folgt dem Aufmaß
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], L = S(a, b), n = Math.max(1, Math.ceil(L / 0.3)), tu = (b[0] - a[0]) / L, tv = (b[1] - a[1]) / L;
+      for (let k = 0; k < n; k++) {
+        const f0 = k / n, f1 = (k + 1) / n, fm = (f0 + f1) / 2, u = a[0] + (b[0] - a[0]) * fm, v = a[1] + (b[1] - a[1]) * fm, top = a[2] + (b[2] - a[2]) * fm;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L / n + 0.005, top - footAt(w, u) + 0.3, w.d), MAT.concrete);
+        m.position.copy(W(u - tv * w.d / 2, (top + footAt(w, u) - 0.3) / 2, v + tu * w.d / 2)); m.rotation.y = Math.atan2(tv, tu); m.castShadow = m.receiveShadow = true; g.add(m);
+      }
+    }
+    return;
+  }
+  let hMax = 0;
+  for (let i = 1; i < P.length; i++) for (let k = 0; k <= 10; k++) { const u = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / 10; hMax = Math.max(hMax, wallT(w, u) - footAt(w, u)); }
+  const ch = Math.max(0.18, hMax / Math.max(1, w.n));
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], L = S(a, b), tu = (b[0] - a[0]) / L, tv = (b[1] - a[1]) / L, nu = -tv, nv = tu; // n zeigt zur Bergseite
+    for (let k = 0; k < w.n + 2; k++) {
+      for (let s0 = k % 2 ? -0.35 * R() : 0; s0 < L - 0.02;) {
+        let len = 0.6 + R() * 0.45; if (L - (s0 + len) < 0.35) len = L - s0;
+        const sa = Math.max(0, s0), sb = Math.min(L, s0 + len), sm = (sa + sb) / 2; s0 += len;
+        if (sb - sa < 0.12) continue;
+        const um = a[0] + tu * sm, vm = a[1] + tv * sm, tm = wallT(w, um);
+        const fMin = Math.min(footAt(w, a[0] + tu * sa), footAt(w, um), footAt(w, a[0] + tu * sb));
+        const z1 = tm - k * ch - (k ? 0.012 : 0), z0r = tm - (k + 1) * ch;
+        if (z1 < fMin - 0.02) continue;                                   // ganz im Boden
+        const z0 = z0r <= fMin + 0.01 ? Math.min(z0r, fMin - 0.15) : z0r;  // unterste Lage: in den Boden einbinden
+        const dep = w.d * (0.85 + 0.3 * R()), fwd = k * 0.035 + R() * 0.02;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(sb - sa - 0.02, z1 - z0, dep), MAT.kalk[Math.floor(R() * 3)]);
+        m.position.copy(W(um + nu * (dep / 2 - fwd), (z0 + z1) / 2, vm + nv * (dep / 2 - fwd))); m.rotation.y = Math.atan2(tv, tu);
+        m.castShadow = m.receiveShadow = true; g.add(m);
+      }
     }
   }
-  // kleine Einfassungen am Hang darunter (Lage geschätzt)
-  for (const [dv, n] of [[-2.2, 5], [-3.9, 3]]) for (let i = 0; i < n; i++) {
-    const u = uK + 0.1 + i * 0.5, v = kv + dv, z = groundH(u + 0.22, v);
-    g.add(box(u, u + 0.46, v - 0.11, v + 0.11, z - 0.15, z + 0.2, MAT.kalk[i % 3]));
+}
+function buildJura(g) {
+  const T = CFG.terrasse, Wj = juraWalls(), R = rng(31), uK = kalkU0(), kv = kalkV();
+  for (const w of [Wj.m1, Wj.m2, Wj.m3, Wj.m4, Wj.beton]) {
+    buildWall(g, w, R);
+    const P = w.pts, um = w.id === 4 ? P[0][0] + 0.35 * (P[P.length - 1][0] - P[0][0]) : (P[0][0] + P[P.length - 1][0]) / 2;
+    const lb = label(w.name, { size: 0.24, bg: w.beton ? 'rgba(96,96,92,0.9)' : 'rgba(132,104,52,0.92)', depthTest: false });
+    lb.position.copy(W(um, wallT(w, um) + 0.3, wallV(w, um) + 0.15)); g.add(lb);
+  }
+  // Steinhaufen am Nordwest-Ende von Mauer 4 (Foto)
+  const e = Wj.m4.pts[0], RS = rng(7);
+  for (let i = 0; i < 11; i++) {
+    const u = e[0] - 0.2 - RS() * 0.9, v = e[1] - 0.15 - RS() * 0.8, r = 0.18 + RS() * 0.22, m = new THREE.Mesh(ICO, MAT.kalk[i % 3]);
+    m.scale.set(r * (1 + RS() * 0.5), r * 0.75, r); m.rotation.set(RS() * 3, RS() * 3, RS() * 3); m.position.copy(W(u, groundH(u, v) + r * 0.35 + (i > 6 ? r * 0.8 : 0), v));
+    m.castShadow = m.receiveShadow = true; g.add(m);
   }
   if (CFG.stair.on) return; // mit der geplanten Treppe entfallen die alten Betonkanten und die Paletten
   // alte Betonkanten als Stufen zwischen Terrassenmauer und Kalksteinmauer
@@ -1567,16 +1730,29 @@ function prismAlong(P, sA, sB, zTop, zBot, mat, hw) {
   geo = geo.toNonIndexed(); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m;
 }
-// Geplante Treppe: Podest oben, Blockstufen und Podeste entlang des bestehenden Wegs, jeweils mit Unterbau bis zum Boden
+// Platte mit geneigter Oberseite zAt(v), Dicke th
+function slopeSlab(u0, u1, v0, v1, zAt, th, mat) {
+  const geo = new THREE.BoxGeometry(u1 - u0, 1, v1 - v0), p = geo.attributes.position, vc = (v0 + v1) / 2;
+  for (let i = 0; i < p.count; i++) { const z = zAt(vc - p.getZ(i)); p.setY(i, p.getY(i) > 0 ? z : z - th); }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.position.set((u0 + u1) / 2, 0, -vc); m.castShadow = true; m.receiveShadow = true; return m;
+}
+// Geplante Treppe: Terrassenbelag und Podest mit 2 % Gefälle, Stufen aus Leistensteinen (Stirn) und Terrassenplatten
+// (Auftritt, 3 cm Überstand), Podeste im Lauf ebenso mit Platten; darunter Unterbau bis zum Boden
 function buildStair(g) {
   if (!CFG.stair.on) return;
-  const S = CFG.stair, T = CFG.terrasse, P = stairPlan(), uE = kalkU0(), hw = S.w / 2;
-  g.add(box(T.over, uE, P.vTop, 0, P.top - 0.16, P.top, MAT.blockstep));                       // Podest auf Terrassenhöhe
+  const S = CFG.stair, T = CFG.terrasse, P = stairPlan(), uE = kalkU0(), hw = S.w / 2, c = T.curb, pd = podDepth(), zP = (v) => P.top + T.fall * (v - P.vTop);
+  g.add(slopeSlab(T.uA + c, T.over - c, -T.depth + c, 0, terrLevel, 0.06, MAT.paving));                  // Terrassenbelag (geplant)
+  g.add(slopeSlab(T.over - c, T.over, P.vTop, 0, terrLevel, 0.06, MAT.paving));                           // über dem Balkenende am Zugang
+  g.add(slopeSlab(T.over, uE, P.vTop, 0, zP, Math.max(0.16, zP(0) - Math.min(0, groundNat(P.uc, P.vTop + 0.3)) + 0.1), MAT.blockstep)); // Podest
+  if (terrLevel(-pd) - P.top > 0.02) g.add(box(T.over - 0.08, T.over, P.vTop, 0, P.top - 0.1, terrLevel(-pd) - 0.04, MAT.stairKerb)); // Stufe Terrasse → Podest
+  g.add(prismAlong(P, -0.08, 0, P.top - 0.04, P.top - P.s - 0.12, MAT.stairKerb, hw));                  // Stirn unter der Podestkante
   for (const st of P.steps) {
-    const th = st.land ? 0.12 : P.s; let gm = Infinity;
+    let gm = Infinity;
     for (let k = 0; k <= 4; k++) { const q = stairAt(P, st.s0 + (st.s1 - st.s0) * k / 4); gm = Math.min(gm, groundH(q.u, q.v), groundNat(q.u, q.v)); }
-    g.add(prismAlong(P, st.s0 - 0.03, st.s1, st.z, st.z - th, st.land ? MAT.stairLand : MAT.stairBlock, hw));
-    g.add(prismAlong(P, st.s0, st.s1, st.z - th, Math.min(st.z - th - 0.08, gm - 0.05), MAT.stairBase, hw - 0.01));
+    g.add(prismAlong(P, st.s0, st.s1 + 0.03, st.z, st.z - 0.04, st.land ? MAT.stairLand : MAT.stairBlock, hw));     // Platte
+    g.add(prismAlong(P, st.s1 - 0.08, st.s1, st.z - 0.04, st.z - P.s - 0.12, MAT.stairKerb, hw));                    // Leistenstein
+    g.add(prismAlong(P, st.s0, st.s1 - 0.08, st.z - 0.04, Math.min(st.z - 0.1, gm - 0.05), MAT.stairBase, hw - 0.01)); // Unterbau
   }
   const lb = label('Treppe (geplant)', { size: 0.36, bg: 'rgba(60,66,70,0.92)' }); lb.position.copy(W(P.uc, P.top + 0.75, P.vTop - 0.5)); g.add(lb);
 }
@@ -1597,7 +1773,7 @@ function buildOldPath(g) {
 }
 function buildSite() {
   clearGroup(siteGrp);
-  buildTerrasse(siteGrp); buildKalk(siteGrp); buildFences(siteGrp); buildPavilionNb(siteGrp); buildStair(siteGrp); buildOldPath(siteGrp);
+  buildTerrasse(siteGrp); buildJura(siteGrp); buildFences(siteGrp); buildPavilionNb(siteGrp); buildStair(siteGrp); buildOldPath(siteGrp);
   const B = CFG.bach, lb = label('Bach', { size: 0.5, bg: 'rgba(52,104,130,0.92)' }); lb.position.copy(W(-3, bachLevel() + 1.3, waterV(-3) - B.width / 2)); siteGrp.add(lb);
   req();
 }
@@ -2838,7 +3014,7 @@ function viewPose(id) {
   if (id === 'terrasse') return { pos: W(-4.2, T7.top + 1.6, -1.3), tgt: W(4.5, 0.8, -1.2), fov: 64 };
   if (id === 'bach') return { pos: W(8.5, bachLevel() + 5.2, waterV(8.5) - CFG.bach.width - 3.0), tgt: W(-3.5, -2.2, -4.0), fov: 56 }; // vom Gegenufer
   if (id === 'treppe') { const P = stairPlan(); return { pos: W(3.4, P.bot + 6.4, waterV(3.4) + 0.2), tgt: W(-1.7, (P.top + P.bot) / 2 - 0.9, -5.5), fov: 60 }; }
-  if (id === 'hang') { const pu = 3.3, pv = Math.max(waterV(3.3) + 2.6, -T7.depth - 2.4); return { pos: W(pu, groundH(pu, pv) + 1.6, pv), tgt: W(-0.6, 0.5, -1.4), fov: 64 }; }
+  if (id === 'hang') { const J = juraWalls(), pu = 3.6, pv = (kalkV() + J.m2.pts[0][1] + J.m2.d) / 2; return { pos: W(pu + 0.8, groundH(pu, pv) + 2.6, pv - 0.5), tgt: W(-0.8, -0.2, -1.8), fov: 60 }; } // vom Beet zwischen Mauer 1 und 2
   if (id === 'vp') return { pos: W(5, 13, 41), tgt: W(-9, 0.8, 15.5), fov: 50 };
   if (id === 'carport') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 11 + c[0] * 7, 5.5, m.v + e[1] * 11 + c[1] * 7), tgt: W(m.u - e[0] * 1.5, 1.8, m.v - e[1] * 1.5), fov: 50 }; }
   if (id === 'garage') return { pos: W(-14.5, 13, 31), tgt: W(-6.5, 0, 20.5), fov: 50 };
@@ -3114,11 +3290,25 @@ const AS_FIELDS = [
 // [id, Text, Quelle (m = Meterstab, g = geschätzt, p = Plan), lesen, schreiben, Schritt, min, max]
 const AS_SITE = [
   ['s-abs', 'OK Betonbalken der Terrasse (m ü. NHN)', 'g', () => CFG.survey.beam, (x) => CFG.survey.beam = x, 0.01, 745, 748],
-  ['s-top', 'OK Betonbalken über Gelände am Giebel (m)', 'g', () => CFG.terrasse.top, (x) => CFG.terrasse.top = x, 0.01, -0.3, 0.6],
+  ['s-top', 'OK Betonbalken über dem Boden am Südost-Giebel (m)', 'm', () => CFG.terrasse.top, (x) => CFG.terrasse.top = x, 0.01, -0.3, 0.6],
   ['s-rl', 'Geländer: OK Handlauf über OK Betonbalken (m)', 'm', () => CFG.terrasse.rail, (x) => CFG.terrasse.rail = x, 0.01, 0.6, 1.3],
-  ['s-kg', 'Lücke Terrassenmauer ↔ Kalksteinmauer (m)', 'm', () => CFG.kalk.gap, (x) => CFG.kalk.gap = x, 0.05, 0.3, 3],
-  ['s-kh', 'Kalksteinmauer: Höhe (m)', 'g', () => CFG.kalk.h, (x) => CFG.kalk.h = x, 0.05, 0.3, 2.5],
-  ['s-kv', 'Kalksteinmauer: Vorderkante (m ab Gartenecke, negativ = Richtung Bach)', 'g', () => CFG.kalk.v, (x) => CFG.kalk.v = x, 0.05, -5, -0.8],
+  ['s-door', 'Terrassenbelag an der Schiebetür (Alu-Leiste) über OK Betonbalken (m)', 'm', () => CFG.terrasse.door, (x) => CFG.terrasse.door = x, 0.01, -0.2, 0.4],
+  ['s-fall', 'Gefälle des Terrassenbelags zum Hang (0,02 = 2 %)', 'g', () => CFG.terrasse.fall, (x) => CFG.terrasse.fall = x, 0.005, 0, 0.05],
+  ['s-kg', 'Lücke Terrassenmauer ↔ Mauer 1 (m)', 'm', () => CFG.kalk.gap, (x) => CFG.kalk.gap = x, 0.05, 0.3, 3],
+  ['s-kh', 'Mauer 1: Höhe (m)', 'g', () => CFG.kalk.h, (x) => CFG.kalk.h = x, 0.05, 0.3, 2.5],
+  ['s-kv', 'Mauer 1: Vorderkante (m ab Gartenfassade, negativ = Richtung Bach)', 'g', () => CFG.kalk.v, (x) => CFG.kalk.v = x, 0.05, -5, -0.8],
+  ['s-2a', 'Mauer 2: Vorderkante an der Treppe (m ab Gartenfassade)', 'g', () => CFG.jura.v2a, (x) => CFG.jura.v2a = x, 0.05, -6.5, -2.5],
+  ['s-2b', 'Mauer 2: Vorderkante am Zaun (m ab Gartenfassade)', 'g', () => CFG.jura.v2b, (x) => CFG.jura.v2b = x, 0.05, -6.5, -2.5],
+  ['s-2t', 'Mauer 2: OK Mauer (m ü. NHN)', 'g', () => CFG.jura.t2, (x) => CFG.jura.t2 = x, 0.05, 743, 746.5],
+  ['s-2h', 'Mauer 2: sichtbare Höhe (m)', 'g', () => CFG.jura.h2, (x) => CFG.jura.h2 = x, 0.05, 0.3, 2.5],
+  ['s-3a', 'Mauer 3: Vorderkante an der alten Betonmauer (m ab Gartenfassade)', 'g', () => CFG.jura.v3a, (x) => CFG.jura.v3a = x, 0.05, -9, -5.5],
+  ['s-3b', 'Mauer 3: Vorderkante am Zaun (m ab Gartenfassade)', 'g', () => CFG.jura.v3b, (x) => CFG.jura.v3b = x, 0.05, -9.5, -5.5],
+  ['s-3t', 'Mauer 3: OK Mauer (m ü. NHN)', 'g', () => CFG.jura.t3, (x) => CFG.jura.t3 = x, 0.05, 741.8, 745],
+  ['s-4a', 'Mauer 4: Vorderkante an der Treppe (m ab Gartenfassade)', 'g', () => CFG.jura.v4a, (x) => CFG.jura.v4a = x, 0.05, -8, -4],
+  ['s-4t', 'Mauer 4: OK an der Treppe (m ü. NHN)', 'g', () => CFG.jura.t4a, (x) => CFG.jura.t4a = x, 0.05, 742, 745],
+  ['s-4u', 'Mauer 4: Ende am Steinhaufen (m ab Giebelflucht, negativ = Richtung Nordwest)', 'g', () => CFG.jura.u4b, (x) => CFG.jura.u4b = x, 0.1, -16, -4],
+  ['s-4b', 'Mauer 4: Vorderkante am Steinhaufen (m ab Gartenfassade)', 'g', () => CFG.jura.v4b, (x) => CFG.jura.v4b = x, 0.05, -8, -4],
+  ['s-4s', 'Mauer 4: OK am Steinhaufen (m ü. NHN)', 'g', () => CFG.jura.t4b, (x) => CFG.jura.t4b = x, 0.05, 742, 745],
   ['s-wh', 'Bach: Wasserspiegel (m ü. NHN)', 'v', () => CFG.bach.H, (x) => CFG.bach.H = x, 0.05, 739, 742],
   ['s-f1', 'Neue Sichtschutzelemente des Nachbarn beginnen (m ab Gartenecke)', 'g', () => CFG.zaunNb.newV1, (x) => CFG.zaunNb.newV1 = x, 0.1, -6, 7],
   ['s-f0', 'Neue Sichtschutzelemente des Nachbarn enden (m ab Gartenecke, negativ = Richtung Bach)', 'g', () => CFG.zaunNb.newV0, (x) => CFG.zaunNb.newV0 = x, 0.1, -7, 6],
@@ -3128,10 +3318,12 @@ function rebuildSite() { WALK_OB = null; buildTerrain(); buildSite(); buildCtxTr
 // ---------- Treppe: Maße, Prüfung, Längsschnitt ----------
 const ST_FIELDS = [
   ['st-w', 'Laufbreite (m)', () => CFG.stair.w, (x) => CFG.stair.w = x, 0.05, 0.5, 1.5],
-  ['st-s', 'Stufenhöhe = Höhe der Blockstufe (m)', () => CFG.stair.s, (x) => CFG.stair.s = x, 0.01, 0.12, 0.22],
+  ['st-s', 'Ziel-Steigung (m)', () => CFG.stair.s, (x) => CFG.stair.s = x, 0.01, 0.12, 0.22],
   ['st-a', 'Auftritt in der Lauflinie (m)', () => CFG.stair.a, (x) => CFG.stair.a = x, 0.01, 0.2, 0.45],
   ['st-r', 'Bogenradius der Lauflinie (m)', () => CFG.stair.r, (x) => CFG.stair.r = x, 0.1, 0.5, 3],
   ['st-sd', 'Abstand zur Terrassenmauer (m)', () => CFG.stair.side, (x) => CFG.stair.side = x, 0.01, 0, 0.5],
+  ['st-pod', 'Oberes Podest: Tiefe ab Hauswand (m)', () => CFG.stair.pod, (x) => CFG.stair.pod = x, 0.05, 0.8, 2.4],
+  ['st-pz', 'Oberes Podest: Kante zur Treppe über OK Betonbalken (m, negativ = darunter)', () => CFG.stair.pz, (x) => CFG.stair.pz = x, 0.01, -0.5, 0.4],
 ];
 function renderStairFields() {
   const dec = (st) => st >= 1 ? 0 : 2;
@@ -3148,20 +3340,36 @@ function renderStairFields() {
 }
 function renderStair() {
   const S = CFG.stair, T = CFG.terrasse, P = stairPlan(), C = stairChecks(), H0 = h0(), cm = (x, d = 1) => fmt(x * 100, d), nhn = (h) => fmt(h + H0, 2);
+  const sg = (x, d = 0) => (x >= 0 ? '+' : '−') + fmt(Math.abs(x) * 100, d), pd = podDepth();
   const TXT = { ok: 'passt', warn: 'grenzwertig', bad: 'passt nicht' }, pill = (l) => `<span class="pill ${l}">${TXT[l]}</span>`;
   const row = (a, b, l) => `<tr><td>${a}</td><td class="n">${b}</td><td>${l ? pill(l) : ''}</td></tr>`;
-  const NAMES = ['Podest im Bogen', 'Podest am zweiten Knick', 'Podest am Wegende'];
+  const stepTxt = (d) => Math.abs(d) <= 0.015 ? 'bündig' : `${cm(Math.abs(d), 0)} cm ${d > 0 ? 'hinunter' : 'hinauf'}`;
+  const paveTxt = (d) => Math.abs(d) <= 0.015 ? 'bündig mit dem heutigen Boden' : `Pflaster ${cm(Math.abs(d), 0)} cm ${d > 0 ? 'über' : 'unter'} dem heutigen Boden`;
+  const NAMES = ['Podest im Bogen', 'Podest am Fuß von Mauer 4', 'Podest am Wegende'];
+  const mMin = Math.min(...C.margins), mL = mMin >= -0.05 ? 'ok' : (mMin >= -0.3 ? 'warn' : 'bad');
   $('stRes').innerHTML = '<tr><th>Wert</th><th>Ergebnis</th><th></th></tr>' + [
-    row('Podest oben / Austritt unten (m ü. NHN)', `${nhn(P.top)} / ${nhn(P.bot)}`),
+    row('Terrasse an der Schiebetür (Alu-Leiste)', `${nhn(C.door)}<br><span class="muted">OK Balken ${sg(T.door)} cm</span>`),
+    row('Oberes Podest an der Treppenkante (2 % Gefälle wie die Terrasse)', `${nhn(P.top)}<br><span class="muted">OK Balken ${sg(S.pz)} cm</span>`),
+    row('Von der Terrasse aufs Podest', stepTxt(C.dTer), C.dTerL),
+    row('Vom Giebelgarten aufs Podest (Boden wird gepflastert)', paveTxt(C.gStep), C.gL),
+    row('Durchgang Terrasse → Podest (Geländerende bis Hauswand)', `${cm(C.pass, 0)} cm`, C.passL),
+    row('Austritt unten auf der Ebene am Bach (Aufmaß)', nhn(P.bot)),
     row('Höhe Podest bis Austritt', `${fmt(P.H, 2)} m`),
     row('Steigungen', `${P.n} × ${cm(P.s)} cm`, C.sL),
-    row('Auftritt in der Lauflinie', `${cm(S.a, 0)} cm`, C.aL),
+    row('Auftritt in der Lauflinie (Platte 3 cm tiefer)', `${cm(S.a, 0)} cm`, C.aL),
     row('Schrittmaß 2 × Steigung + Auftritt (Ziel 61–65 cm)', `${cm(C.sm)} cm`, C.smL),
+    row('Läufe enden vor den Bögen (Rest bis zum Bogen)', C.margins.slice(0, 2).map(m => `${sg(m)} cm`).join(' / '), mL),
     row('Schmalste Trittfläche an der Bogeninnenseite', isFinite(C.inner) ? `${cm(C.inner, 0)} cm` : '–', C.innerL),
     row('Längster Lauf ohne Podest (höchstens 18)', `${C.flight} Steigungen`, C.flightL),
-    row('Länge der Lauflinie ab Podestkante', `${fmt(P.L, 2)} m`, C.fitL),
-    row('Breite in der Lücke, Rest zur Kalksteinmauer', `${cm(C.clear, 0)} cm`, C.wL),
+    row('Platz nach der letzten Stufe bis zum Ufer', `${fmt(C.free, 1)} m`, C.freeL),
+    row('Breite in der Lücke, Rest zu Mauer 1', `${cm(C.clear, 0)} cm`, C.wL),
   ].concat(C.lands.map((l, j) => row(`${NAMES[j] || 'Podest'} nach Steigung ${l.i}, ${fmt(l.len, 2)} m lang`, `${fmt(l.plan, 2)}<br><span class="muted">Weg heute ${fmt(l.ist, 2)}</span>`))).join('');
+  // Vergleich: Podesthöhe für genau die Ziel-Steigung
+  const O = stairOptions();
+  $('stOpt').innerHTML = `<tr><th>Stufen</th><th>Podest über OK Balken</th><th>Terrasse → Podest</th><th>Giebelboden</th><th>Läufe</th><th></th></tr>` + O.map((o, i) =>
+    `<tr${o.cur ? ' style="font-weight:600"' : ''}><td class="n">${o.n} × ${cm(o.s)}</td><td class="n">${sg(o.pz)} cm<br><span class="muted">${nhn(o.top)}</span></td><td>${stepTxt(o.dTer)} ${pill(o.dTerL)}</td><td>${paveTxt(o.gStep).replace('Pflaster ', '')} ${pill(o.gL)}</td><td>${pill(o.fitL)}</td><td>${o.cur ? '<span class="small muted">gewählt</span>' : `<button class="btn" data-opt="${i}">übernehmen</button>`}</td></tr>`).join('');
+  $('stOpt').querySelectorAll('button[data-opt]').forEach(b => b.onclick = () => { S.pz = O[+b.dataset.opt].pz; renderStairFields(); rebuildSite(); save(); });
+  $('stOptNote').textContent = `Jede Zeile hat genau ${cm(S.s, 0)} cm Steigung und denselben Austritt unten (${nhn(P.bot)}, Aufmaß). Geändert wird nur die Höhe des oberen Podests. Zur Terrasse ist eine Stufe von 10–19 cm in Ordnung, 2–9 cm wären eine Stolperkante. Der Giebelboden wird gepflastert und lässt sich anpassen. Am Holzhaus das Pflaster aber nicht höher legen als nötig, wegen des Spritzwasserabstands zur Fassade.`;
   // Längsschnitt: abgewickelt entlang der Lauflinie, links das Podest
   const pre = 1.6, x0 = pre, xMax = pre + P.L + 1.2, hs = [P.top, 0, P.bot], gPt = [];
   for (let sx = -pre; sx <= P.L + 1.2 + 1e-6; sx += 0.1) { const q = sx < 0 ? { u: P.uc, v: P.vTop - sx } : stairAt(P, sx), gh = groundNat(q.u, q.v); hs.push(gh); gPt.push([x0 + sx, gh]); }
@@ -3179,21 +3387,26 @@ function renderStair() {
     ${tx((xMax - 0.1).toFixed(2), P.bot + 0.5, 'Ebene am Bach ' + nhn(P.bot), 'end')}
   </svg>` : '<p class="small muted">Treppe ist ausgeblendet.</p>';
   $('stSecNote').textContent = 'Abgewickelt entlang der Lauflinie. Braun: bestehender Weg laut Aufmaß vom 16.01.2024; seine Höhen gelten weiter. Linie: neue Treppe. Grau hinterlegt: Bögen. Höhen in m ü. NHN.';
-  const landTxt = C.lands.map(l => `${fmt(S.w, 2)} × ${fmt(l.len, 2)} m`).join(', ');
+  const l0 = C.lands[0], dev0 = l0 ? l0.plan - l0.ist : 0, devM4 = C.lands.slice(1).map(l => Math.abs(l.plan - l.ist));
   const notes = [
-    `<b>Verlauf:</b> wie die alte Treppe. ${P.ks[0]} Steigungen gerade in der Lücke, dann ein Podest im Bogen (${Math.round(P.arcs[0].th * 180 / Math.PI)}° nach Westen), ${P.ks[1] - P.ks[0]} Steigungen schräg hinunter, ${P.ks[2] - P.ks[1]} Steigungen im Weg Richtung Grillplatz und zuletzt ${P.n - P.ks[2]} Steigungen hinunter auf die Ebene am Bach.`,
-    `<b>Material:</b> ${C.blocks} Blockstufen, je ${cm(S.w, 0)} cm breit, ${cm(S.s, 0)} cm hoch und mindestens ${cm(S.a + 0.03, 0)} cm tief (Auftritt plus 3 cm Überdeckung). Dazu das obere Podest mit ${fmt(kalkU0() - T.over, 2)} × ${fmt(-P.vTop, 2)} m und ${C.lands.length} Podeste im Lauf (${landTxt}); die Podeste in den Bögen sind keilförmig.`,
-    Math.abs(C.dBlock) > 0.0005 ? `Rechnerisch ergibt die Höhe ${cm(P.s)} cm je Stufe, die Blockstufe hat ${cm(S.s, 0)} cm. Die ${fmt(Math.abs(C.dBlock) * 1000, 0)} mm Unterschied je Stufe gleichst du über das Mörtelbett aus.` : '',
-    `<b>Unterbau:</b> Das obere Podest liegt rund ${fmt(Math.max(0, C.podFill), 2)} m über dem heutigen Boden, weil die Terrasse höher liegt als der alte Antritt.${C.maxFill > 0.05 ? ` Die ersten Stufen liegen bis zu ${fmt(C.maxFill, 2)} m über dem bestehenden Weg (Stufe ${C.iFill}): dort auffüllen und verdichten.` : ''}${C.maxCut > 0.05 ? ` Größter Abtrag: ${fmt(C.maxCut, 2)} m bei Stufe ${C.iCut}.` : ''} Ab etwa Stufe 9 folgt die Treppe dem Weg auf wenige Zentimeter.`,
-    `Zum Giebelgarten bleibt am oberen Podest eine Stufe von ${cm(Math.max(0, P.top), 0)} cm.`,
-    C.fitL !== 'ok' ? '<span style="color:var(--bad)">Die Stufen reichen über das Wegende hinaus. Stufen höher wählen oder den Auftritt kürzen.</span>' : '',
+    `<b>Verlauf:</b> wie die alte Treppe. ${P.ks[0]} Steigungen gerade in der Lücke an Mauer 1 und Mauer 2 vorbei, dann ein Podest im Bogen (${Math.round(P.arcs[0].th * 180 / Math.PI)}° nach Westen), ${P.ks[1] - P.ks[0]} Steigungen schräg hinunter, ${P.ks[2] - P.ks[1]} Steigungen am Fuß von Mauer 4 entlang Richtung Grillplatz und zuletzt ${P.n - P.ks[2]} Steigungen hinunter auf die Ebene am Bach. Auf Mauer 4 und dem Beet dahinter läuft man nicht.`,
+    `<b>Oben:</b> Das Podest liegt ${cm(Math.abs(S.pz), 0)} cm ${S.pz < 0 ? 'unter' : 'über'} OK Betonbalken (${nhn(P.top)} an der Treppenkante) und fällt wie die Terrasse mit ${fmt(T.fall * 100, 0)} % zur Treppe. Von der Terrasse geht es ${stepTxt(C.dTer)}${Math.abs(C.dTer) > 0.015 ? ' (eine Stufe am Balkenende)' : ''}, vom Giebelgarten ${Math.abs(C.gStep) <= 0.05 ? 'eben aufs Podest, wenn das Pflaster dort auf Podesthöhe kommt' : stepTxt(-C.gStep)}. Dann folgen genau ${P.n} Steigungen von ${cm(P.s)} cm bis auf die heutige Höhe der Ebene am Bach.`,
+    `<b>Material:</b> ${C.treads} Stufen aus Leisten- oder Kantensteinen als Stirn und Terrassenplatten ${cm(S.a + 0.03, 0)} cm tief (${cm(S.a, 0)} cm Auftritt plus 3 cm Überstand), ${cm(S.w, 0)} cm breit. Stein und Platte zusammen ergeben ${cm(P.s)} cm Steigung. Dazu ${C.lands.length} Podeste im Lauf (${C.lands.map(l => `${fmt(S.w, 2)} × ${fmt(l.len, 2)} m`).join(', ')}), in den Bögen keilförmig, und das obere Podest mit ${fmt(kalkU0() - T.over, 2)} × ${fmt(pd, 2)} m.`,
+    l0 && Math.abs(dev0) > 0.03 ? `Das Podest im ersten Bogen liegt ${cm(Math.abs(dev0), 0)} cm ${dev0 < 0 ? 'unter' : 'über'} der alten Treppe an dieser Stelle. Nur so enden beide Läufe vor ihrem Bogen und alle Tritte bleiben rechteckig. Am Fuß von Mauer 4 weicht die Treppe höchstens ${cm(Math.max(0, ...devM4), 0)} cm vom heutigen Weg ab, damit das Mauerfundament bleibt, wie es ist.` : '',
+    `<b>Unterbau:</b> Das obere Podest liegt rund ${fmt(Math.max(0, C.podFill), 2)} m über dem heutigen Boden bei den Paletten.${C.maxFill > 0.05 ? ` Die ersten Stufen liegen bis zu ${fmt(C.maxFill, 2)} m über dem bestehenden Weg (Stufe ${C.iFill}): dort auffüllen und verdichten.` : ''}${C.maxCut > 0.05 ? ` Größter Abtrag: ${fmt(C.maxCut, 2)} m bei Stufe ${C.iCut}.` : ''}`,
+    C.passL !== 'ok' ? `Der Durchgang von der Terrasse aufs Podest ist zwischen dem Ende des seitlichen Geländers und der Hauswand nur ${cm(C.pass, 0)} cm breit. Wird das Geländer um ${cm(Math.max(0, 0.9 - C.pass) + 0.0, 0)} cm gekürzt, sind es 90 cm.` : '',
+    C.fitL !== 'ok' ? '<span style="color:var(--bad)">Die Stufen reichen über das Wegende hinaus. Weniger Stufen wählen oder den Auftritt kürzen.</span>' : '',
     'Die letzten Steigungen vom Wegende auf die Ebene am Bach stehen so nicht im Aufmaß: dort ist heute ein Absatz von rund 0,45 m. Bis ans Wasser wären es von der Ebene noch einmal 1,0 m.',
-    'Die Höhe des oberen Podests hängt an der Oberkante des Betonbalkens (746,30 m ü. NHN, aus Meterstab und Aufmaß hergeleitet). Diese eine Höhe vor dem Bestellen nachmessen und im Tab „Annahmen“ eintragen.',
+    `Alle Höhen hängen an OK Betonbalken = ${fmt(CFG.survey.beam, 2)} m ü. NHN (aus Aufmaß und Meterstab hergeleitet). Miss vor dem Bauen einmal die Gesamthöhe vom Betonbalken bis zur Ebene am Bach am Treppenende (heute ${fmt(P.H - S.pz, 2)} m). Jeder Zentimeter Abweichung verteilt sich auf ${P.n} Stufen.`,
     'Stufen an der Uferböschung können genehmigungspflichtig sein (Art. 20 BayWG). Vorher bei der Gemeinde oder beim Landratsamt nachfragen. Keine Rechtsberatung.',
     'Bei dieser Höhe ist ein Handlauf sinnvoll. Er ist im Modell noch nicht dargestellt.',
   ];
   $('stNotes').innerHTML = S.on ? notes.filter(Boolean).map(t => `<li>${t}</li>`).join('') : '';
   $('stRes').style.display = S.on ? '' : 'none';
+  $('stOpen').innerHTML = [
+    '<b>Mauer 1–4</b> (du wolltest daran erinnert werden): je Ende der Abstand rechtwinklig zur bachseitigen Außenkante des Betonbalkens und der Abstand entlang dieser Kante ab der Ecke Süd (+ Richtung Nachbar, − Richtung Nordwest). Dazu die Oberkante unter OK Balken, ersatzweise sichtbare Höhe und Zahl der Lagen. Bis dahin sind Lage und Höhe von Mauer 2–4 geschätzt (Tab „Annahmen“).',
+    `<b>Gesamthöhe</b> OK Betonbalken bis Ebene am Bach am Treppenende. Heute aus Aufmaß und Meterstab hergeleitet: ${fmt(P.H - S.pz, 2)} m.`,
+  ].map(t => `<li>${t}</li>`).join('');
 }
 function renderAssume() {
   $('assume2').innerHTML = AS_SITE.map(([id, l, src, g, , st, mn, mx]) => `<label for="${id}">${l} <span class="src ${src}">${SRC[src]}</span></label><input type="number" id="${id}" step="${st}" min="${mn}" max="${mx}" value="${g().toFixed(2)}">`).join('');
