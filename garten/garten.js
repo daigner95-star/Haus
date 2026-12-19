@@ -96,7 +96,7 @@ const CFG = {
   // (Blockbohlen 70 mm, Eckvorstand 12 cm, Vorraum, Satteldach). Längsachse parallel zum Bach, Tür nach Nordwest
   // (dorthin kommt die Treppe), Bänke an der Mauerseite, Fenster zum Bach. zaun / gap = Abstand der Außenkante mit
   // Eckvorstand zur Grenze bzw. zum Mauerfuß (Vorderkante − 20 cm Anzug), rot = Drehung gegen die Gartenfassade in Grad.
-  sauna: { on: true, B: 2.2, T: 3.4, dach: 'sattel', vr: true, win: 'rechts', ofen: 'tuer', roof: true,
+  sauna: { on: true, B: 2.2, T: 3.4, dach: 'sattel', vr: true, win: 'rechts', ofen: 'tuer', roof: true, open: true,
     zaun: 0.6, gap: 0.15, rot: -4, fbAuto: false, fb: 741.30, rev: 2 }, // fb = OK Fußboden m ü. NHN (Gelände wird abgegraben)
 };
 // Feste Werte aus dem Sauna-Modell (dort per Regler, hier nur Lage und Hauptmaße)
@@ -1056,8 +1056,9 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
     <section class="tabpane" id="p-sa" role="tabpanel" aria-labelledby="t-sa" hidden>
       <div class="vdesc">
         <h2>Sauna zwischen Mauer 3 und Bach</h2>
-        <p class="small muted">Blockbohlen-Sauna aus dem Modell „Sauna – 3D-Planung“ auf der Ebene am Bach. Längsachse parallel zum Bach, Tür nach Nordwest (dort kommt die Treppe an), Vorraum vorn, Bänke an der Mauerseite, Fenster zum Bach. Die Sauna rückt so weit an Mauer 3 und Grenze, wie unten eingestellt.</p>
-        <div class="row"><button class="btn" id="saView">Im Modell zeigen</button><label class="small"><input type="checkbox" id="sa-on" style="accent-color:var(--accent)"> Sauna einblenden</label><label class="small"><input type="checkbox" id="sa-roof" style="accent-color:var(--accent)"> Dach zeigen</label></div>
+        <p class="small muted">Blockbohlen-Sauna aus dem Modell „Sauna – 3D-Planung“ auf der Ebene am Bach. Längsachse parallel zum Bach, Tür nach Nordwest (dort kommt die Treppe an), Vorraum vorn, Bänke an der Mauerseite, Fenster zum Bach. Die Sauna rückt so weit an Mauer 3 und Grenze, wie unten eingestellt. Mit offenen Türen kann man im Rundgang hineingehen: „Rundgang ab Saunatür“ startet vor der Tür (W A S D oder auf den Boden tippen).</p>
+        <div class="row"><button class="btn" id="saView">Im Modell zeigen</button><label class="small"><input type="checkbox" id="sa-on" style="accent-color:var(--accent)"> Sauna einblenden</label><label class="small"><input type="checkbox" id="sa-roof" style="accent-color:var(--accent)"> Dach zeigen</label><label class="small"><input type="checkbox" id="sa-open" style="accent-color:var(--accent)"> Türen offen</label></div>
+        <div class="row"><button class="btn" data-sav="saTuer">Vor der Tür</button><button class="btn" data-sav="saVr">Vorraum</button><button class="btn" data-sav="saIn">Saunaraum</button><button class="btn" data-sav="saBank">Von der Oberbank</button><button class="btn" id="saWalk">Rundgang ab Saunatür</button></div>
       </div>
       <div><div class="tablewrap"><table id="saRes"></table></div></div>
       <div><h3>Lage und Maße</h3></div>
@@ -1870,7 +1871,11 @@ function buildSauna(g) {
     const fr = 0.045, dd = w + 0.02, zc = w / 2, Wd = o.b - o.a, Ho = o.y1 - o.y0, cx = (o.a + o.b) / 2, cy = (o.y0 + o.y1) / 2, isD = o.k !== 'glass';
     bx(Wd, fr, dd, SMAT.frame, cx, o.y1 - fr / 2, zc, og); if (!isD) bx(Wd, fr, dd, SMAT.frame, cx, o.y0 + fr / 2, zc, og);
     bx(fr, Ho, dd, SMAT.frame, o.a + fr / 2, cy, zc, og); bx(fr, Ho, dd, SMAT.frame, o.b - fr / 2, cy, zc, og);
-    bx(Wd - 2 * fr, Ho - fr * (isD ? 1 : 2), 0.03, o.k === 'door' ? SMAT.door : o.k === 'sdoor' ? SMAT.sglass : SMAT.glass, cx, isD ? (o.y0 + o.y1 - fr) / 2 : cy, zc, og);
+    const lm = o.k === 'door' ? SMAT.door : o.k === 'sdoor' ? SMAT.sglass : SMAT.glass, lw = Wd - 2 * fr, lh = Ho - fr * (isD ? 1 : 2);
+    if (isD && S.open) { // Türblatt offen: Band an der Seite b, öffnet nach außen (Außentür ins Freie, Saunatür in den Vorraum)
+      const pv = new THREE.Group(); pv.position.set(o.b - fr, 0, 0); pv.rotation.y = -1.75; og.add(pv); bx(lw, lh, 0.04, lm, -lw / 2, o.y0 + lh / 2, -0.02, pv);
+      if (o.k === 'door') bx(0.03, 0.03, 0.14, SMAT.frame, -lw + 0.08, o.y0 + 1.05, -0.09, pv); // Griff
+    } else bx(lw, lh, 0.03, lm, cx, isD ? (o.y0 + o.y1 - fr) / 2 : cy, zc, og);
   };
   const blockWall = (axis, fixed, start, len, h0, h1, ops) => {
     const wg = new THREE.Group(); placeT(wg, axis, fixed, start); grp.add(wg);
@@ -1878,7 +1883,7 @@ function buildSauna(g) {
     const kinks = fn && sat ? [B / 2 - start].filter(k => k > 0 && k < len) : [], mx = Math.max(top(0), top(len), ...kinks.map(top));
     const o2 = ops.map(o => ({ ...o, a: Math.max(0, o.a - start), b: Math.min(len, o.b - start) })), hb = P.hb, nL = Math.ceil(mx / hb - 1e-6);
     for (let c = 0; c < nL; c++) {
-      const cy0 = c * hb, cy1 = cy0 + hb - 0.005, ov = o2.filter(o => o.y0 < cy1 && o.y1 > cy0), br = new Set([0, len, ...kinks]); ov.forEach(o => { br.add(o.a); br.add(o.b); });
+      const cy0 = c * hb, cy1 = cy0 + hb, ov = o2.filter(o => o.y0 < cy1 && o.y1 > cy0), br = new Set([0, len, ...kinks]); ov.forEach(o => { br.add(o.a); br.add(o.b); });
       const xs = [...br].sort((a, b) => a - b), rects = [];
       for (let i = 0; i < xs.length - 1; i++) {
         const u0 = xs[i], u1 = xs[i + 1]; if (u1 - u0 < 1e-4) continue; const mid = (u0 + u1) / 2, o = ov.find(o => mid > o.a && mid < o.b);
@@ -2778,12 +2783,40 @@ function walkObstacles() {
     line('Sichtschutz Podest', [[su, sv1], [su, sv], [Q.u1, sv]]);
     for (const y of [H.v1 + 0.53, H.v1 + 1.47]) line('Wange Außentreppe', [[H.u0 + 0.02, y], [-9.44, y]]); }
   line('Geländer Terrasse', [[T.uA, 0], [T.uA, vT], [T.over, vT], [T.over, vT + Math.min(T.sideRail, T.depth - 0.2)]]);
-  if (CFG.sauna.on) poly('Sauna', saunaFrame().poly);
+  if (CFG.sauna.on) saunaWalkOb(line, poly);
   if (CFG.vp.b1.zaun) poly('Beet 1 mit Zaun', VP.beete.find(b => b.id === 'B1').pts);
   if (CFG.vp.b3.on) { const R = trampRect(); poly('Trampolin', [[R.u0, R.v0], [R.u1, R.v0], [R.u1, R.v1], [R.u0, R.v1]]); }
   if (CFG.vp.car && !DRIVE.mode) { const C = VP.car; poly('Auto im Hof', [[C.u - C.B / 2, C.v - C.L / 2], [C.u + C.B / 2, C.v - C.L / 2], [C.u + C.B / 2, C.v + C.L / 2], [C.u - C.B / 2, C.v + C.L / 2]]); }
   for (const o of ob) { const us = o.pts.map(p => p[0]), vs = o.pts.map(p => p[1]); o.bb = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)]; }
   return (WALK_OB = ob);
+}
+// Sauna im Rundgang: Wände als Linien mit Lücken an den Türen, Bänke und Ofen als Flächen (lokale Achsen der Sauna)
+function saunaGeo() {
+  const S = CFG.sauna, SP = SAUNA_P, w = SP.w, B = S.B, T = S.T, zS0 = S.vr ? 2 * w + SP.dv : w, sd = T - w - zS0, fw = SP.fw;
+  const winZ0 = S.win === 'eck' ? T - w - fw : S.win === 'mitte' ? zS0 + sd / 2 - fw / 2 : T - w - 0.1 - fw;
+  const oz = Math.max(zS0 + 0.25, Math.min(T - w - 0.25, S.ofen === 'tuer' ? zS0 + 0.45 : S.ofen === 'hinten' ? T - w - 0.26 : winZ0 - 0.35));
+  return { w, B, T, zS0, sd, oz, winZ0, dO: S.vr ? [B / 2 - 0.45, B / 2 + 0.45] : [w + 0.1, w + 0.8], dS: [w + 0.1, w + 0.8], zt: w + SP.dv + w / 2, up: SP.Hc - 1.05 };
+}
+function saunaWalkOb(line, poly) {
+  const S = CFG.sauna, F = saunaFrame(), G = saunaGeo(), e = SAUNA_P.e, { w, B, T, zS0, oz, dO, dS, zt } = G;
+  const L = (a, b) => line('Sauna', [F.P(a[0], a[1]), F.P(b[0], b[1])]);
+  const Q = (name, x0, x1, z0, z1) => poly(name, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => F.P(x, z)));
+  L([-e, w / 2], [dO[0], w / 2]); L([dO[1], w / 2], [B + e, w / 2]); L([-e, T - w / 2], [B + e, T - w / 2]);
+  L([w / 2, -e], [w / 2, T + e]); L([B - w / 2, -e], [B - w / 2, T + e]);
+  if (S.vr) { L([-e, zt], [dS[0], zt]); L([dS[1], zt], [B + e, zt]); Q('Bank im Vorraum', B - w - 0.4, B - w, w + 0.15, w + SAUNA_P.dv - 0.15); }
+  Q('Saunabänke', B - w - 1.05, B - w, zS0, T - w);
+  Q('Saunaofen', w + 0.06, w + 0.39, oz - 0.2, oz + 0.2);
+}
+// Begehbare Höhe in und vor der Sauna (Modellhöhe) oder null
+function saunaWalkH(u, v) {
+  if (!CFG.sauna.on) return null;
+  const F = saunaFrame(), S = CFG.sauna, q = saunaFrame().local(u, v);
+  if (q.x >= 0 && q.x <= S.B && q.z >= 0 && q.z <= S.T) return F.zF;
+  if (Math.abs(q.x - F.doorX) > 0.5 || !F.nS) return null;
+  const sh = F.rise / F.nS, z00 = F.rise < 0 ? -1.0 : 0;
+  if (F.rise < 0 && q.z < 0 && q.z >= -1.0) return F.zF - 0.02;          // Podest vor der Tür
+  if (q.z < z00 && q.z >= z00 - 0.28 * (F.nS - 1)) return F.zF - Math.ceil((z00 - q.z) / 0.28 - 1e-9) * sh;
+  return null;
 }
 function walkBlocked(x, y, r = 0.22) {
   const u = x - OFF_X, v = y;
@@ -2805,6 +2838,7 @@ function walkGround(x, y) {
   if (CFG.stair.on) { const P = stairPlan(), T = CFG.terrasse;   // Treppe zum Bach: Podest oben und Blockstufen
     if (u > T.over && u < kalkU0() && v > P.vTop && v < 0.02) return P.top - f0;
     if (u > P.bb[0] - 0.5 && u < P.bb[1] + 0.5 && v > P.bb[2] - 0.5 && v < P.bb[3] + 0.5) { const pr = stairProj(P, u, v); if (pr.d <= CFG.stair.w / 2 + 0.02 && pr.s > -0.02 && pr.s < P.L) return stairZ(P, pr.s) - f0; } }
+  { const hs = saunaWalkH(u, v); if (hs !== null) return hs - f0; }
   return surfaceH(u, v) - f0;
 }
 // ---------- Carport über den Stellplätzen 1–3, vor dem Giebel des Nebengebäudes zur Straße ----------
@@ -3175,6 +3209,10 @@ const VIEWS = [
   { id: 'hang', name: 'Vom Hang' },
   { id: 'treppe', name: 'Treppe' },
   { id: 'sauna', name: 'Sauna' },
+  { id: 'saTuer', name: 'Sauna: vor der Tür' },
+  { id: 'saVr', name: 'Sauna: Vorraum' },
+  { id: 'saIn', name: 'Sauna: innen' },
+  { id: 'saBank', name: 'Sauna: von der Oberbank' },
   { id: 'vp', name: 'Straßenseite' },
   { id: 'vpPlan', name: 'Draufsicht Hof' },
   { id: 'park', name: 'Stellplätze' },
@@ -3199,6 +3237,13 @@ function viewPose(id) {
   if (id === 'bach') return { pos: W(8.5, bachLevel() + 5.2, waterV(8.5) - CFG.bach.width - 3.0), tgt: W(-3.5, -2.2, -4.0), fov: 56 }; // vom Gegenufer
   if (id === 'treppe') { const P = stairPlan(); return { pos: W(3.4, P.bot + 6.4, waterV(3.4) + 0.2), tgt: W(-1.7, (P.top + P.bot) / 2 - 0.9, -5.5), fov: 60 }; }
   if (id === 'sauna') { const F = saunaFrame(), S = CFG.sauna, c = F.P(S.B / 2, S.T / 2), p = F.P(-4.2, -4.4); return { pos: W(p[0], F.zF + 3.2, p[1]), tgt: W(c[0], F.zF + 1.0, c[1]), fov: 55 }; } // vom Ufer, Nordwest
+  if (SA_IN.includes(id)) {
+    const F = saunaFrame(), G = saunaGeo(), z = F.zF, P2 = (x, zz, h) => { const q = F.P(x, zz); return W(q[0], h, q[1]); }, gx = (G.w + 0.39 + G.B - G.w - 1.05) / 2;
+    if (id === 'saTuer') { const zo = (F.rise < 0 ? -1.0 : 0) - 0.28 * Math.max(0, F.nS - 1) - 1.6, q = F.P(F.doorX + 0.2, zo); return { pos: W(q[0], Math.max(groundH(q[0], q[1]), z) + 1.65, q[1]), tgt: P2(G.dS[0] + 0.35, G.T - 0.3, z + 1.0), fov: 60 }; }
+    if (id === 'saVr' && CFG.sauna.vr) return { pos: P2(F.doorX + 0.15, G.w + 0.2, z + 1.65), tgt: P2(G.dS[0] + 0.35, G.T, z + 0.9), fov: 78 };
+    if (id === 'saBank') return { pos: P2(G.B - G.w - 0.3, G.zS0 + G.sd * 0.3, z + G.up + 0.78), tgt: P2(-1.5, G.winZ0 + SAUNA_P.fw / 2, z + 0.9), fov: 72 };
+    return { pos: P2(gx, G.zS0 + 0.15, z + 1.62), tgt: P2(G.B - G.w - 0.45, G.T - G.w, z + 0.85), fov: 80 };
+  }
   if (id === 'hang') { const J = juraWalls(), pu = 3.6, pv = (kalkV() + J.m2.pts[0][1] + J.m2.d) / 2; return { pos: W(pu + 0.8, groundH(pu, pv) + 2.6, pv - 0.5), tgt: W(-0.8, -0.2, -1.8), fov: 60 }; } // vom Beet zwischen Mauer 1 und 2
   if (id === 'vp') return { pos: W(5, 13, 41), tgt: W(-9, 0.8, 15.5), fov: 50 };
   if (id === 'carport') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 11 + c[0] * 7, 5.5, m.v + e[1] * 11 + c[1] * 7), tgt: W(m.u - e[0] * 1.5, 1.8, m.v - e[1] * 1.5), fov: 50 }; }
@@ -3243,12 +3288,14 @@ function setView(id) {
   req();
 }
 const WIN = ['OG1', 'OG2', 'OG3', 'EG1'];
+const SA_IN = ['saTuer', 'saVr', 'saIn', 'saBank'];
 function firstPerson() { return WIN.includes(ST.view) || ['nbBalk', 'nbTerr', 'nwOG', 'nwEG', 'nbNW', 'laub', 'hof', 'bad'].includes(ST.view); }
 // Beschriftungen und Sichtlinien gehören zur Gartenplanung: außerhalb des Gartens ausblenden
 function applyLabels() {
   const on = active();
-  root.traverse(o => { if (o.isSprite) o.visible = on && !(o.userData.plantLabel && firstPerson() && ST.view !== 'plan'); });
-  sightGrp.visible = on && ST.view !== 'nbBalk' && ST.view !== 'nbTerr';
+  const inS = SA_IN.includes(ST.view); // in den Sauna-Ansichten keine Beschriftungen und Sichtlinien
+  root.traverse(o => { if (o.isSprite) o.visible = on && !inS && !(o.userData.plantLabel && firstPerson() && ST.view !== 'plan'); });
+  sightGrp.visible = on && !inS && ST.view !== 'nbBalk' && ST.view !== 'nbTerr';
   ovEl.hidden = !on;
 }
 
@@ -3624,6 +3671,9 @@ function renderSaunaFields() {
   $('sa-on').checked = S.on; $('sa-on').onchange = (e) => { S.on = e.target.checked; saChanged(); };
   $('sa-roof').checked = S.roof; $('sa-roof').onchange = (e) => { S.roof = e.target.checked; buildSite(); save(); };
   $('saView').onclick = () => setView('sauna');
+  $('sa-open').checked = S.open; $('sa-open').onchange = (e) => { S.open = e.target.checked; buildSite(); save(); };
+  panelEl.querySelectorAll('[data-sav]').forEach(b => { b.hidden = b.dataset.sav === 'saVr' && !S.vr; b.onclick = () => setView(b.dataset.sav); });
+  $('saWalk').onclick = () => { if (!S.on) return; ST.walkAt = 'sauna'; const c = document.querySelector('.chip[data-k="view"][data-v="walk"]'); if (c) c.click(); };
 }
 function renderSauna() {
   const S = CFG.sauna, SP = SAUNA_P;
@@ -4091,7 +4141,13 @@ return {
   // begehbare Terrasse für den Rundgang (Hauskoordinaten: x, y, z ab FFB EG)
   // Rundgang draußen: Boden, Hindernisse und Startpunkt an der Einfahrt (Blick zum Haus)
   walkGround, walkBlocked,
-  walkStart() { return { x: -9.6 + OFF_X, y: 29.6, look: -95 }; },
+  walkStart() {
+    if (ST.walkAt === 'sauna' && CFG.sauna.on) { // Rundgang vor der Saunatür beginnen
+      ST.walkAt = ''; const F = saunaFrame(), q = F.P(F.doorX, (F.rise < 0 ? -1.0 : 0) - 0.28 * Math.max(0, F.nS - 1) - 0.7);
+      return { x: q[0] + OFF_X, y: q[1], look: Math.atan2(F.d[1], F.d[0]) * 180 / Math.PI };
+    }
+    ST.walkAt = ''; return { x: -9.6 + OFF_X, y: 29.6, look: -95 };
+  },
   terrace() { const T = CFG.terrasse; return { x0: T.uA + OFF_X, x1: T.over - T.curb + OFF_X, y0: -T.depth + T.curb, y1: 0, z: T.top - T.fill - CFG.haus.floor0 }; },
   debug: { gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
 };
