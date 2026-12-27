@@ -71,7 +71,7 @@ const CFG = {
     pav: { u: -15.3, v: 18.7, r: 0.95 },                                         // achteckiger Pavillon an der Grenze (Foto)
     // Nachbarhaus NW: Ostecke (u, v), Richtung der Fassade zur Südecke (Grad), Länge, Tiefe, Höhen (Lageplan + Fotos)
     nb: { u: -19.3, v: 18.7, ang: 255.4, len: 10.3, dep: 10.0, floor: 0.3, og: 3.0, eave: 5.8, ridge: 8.6 },
-    zaun: { typ: 'stak', h: 1.2, v0: -2.6, v1: 28.4, off: 0.1 },                  // Zaun an der Grenze NW (Planung: Staketenzaun Lärche)
+    zaun: { typ: 'stak', h: 1.2, v0: -2.6, v1: 28.85, off: 0.1 },                 // Zaun an der Grenze NW (Planung: Staketenzaun Lärche)
     car: true,
     cars: true,  // Autos auf den Stellplätzen 1–3 (optional)
     cp: { typ: '', pultH: 2.75, pultDeg: 5, sattelTr: 2.3 }, // Carport über den Stellplätzen: '' | pult | sattel
@@ -88,6 +88,13 @@ const CFG = {
     // hof = Zaunpfosten und Laterne bis Pflasterkante, str = Zaunpfosten bis Asphalt, stein = alter Grenzstein in der Flucht des Zauns bis Pflasterkante.
     // Gemessen wird jeweils bis zur nächsten Kante. Der Stein passt nicht zum Kataster; bis zur Klärung bleibt der Streifen hinter ihm frei.
     altzaun: { hof: 2.0, str: 0.8, stein: 1.5, h: 1.1 },
+    // Hofzaun mit elektrischem Tor zur Straße. v = gezeigte Variante, vars = Lage je Variante (A blau, B rot, C grün nach Skizze vom 27.12., D eigener Vorschlag)
+    // d = Torlinie bis Asphalt, x = linker Torpfosten ab Pflasterkante Beet, w = lichte Torweite, s = Zaun ab Linie von Stellplatz 1, anb = Anschluss an die Garage ab Straßenecke
+    hz: { on: true, v: 'D', h: 1.2, ped: true, linien: true, vars: {
+      A: { typ: 'dreh', dir: 'in', d: 0.15, x: 0, w: 3.5, s: 0.6, anb: 0.75 },
+      B: { typ: 'dreh', dir: 'in', d: 5.4, x: 0.15, w: 3.6, s: 1.3, anb: 0.15 },
+      C: { typ: 'dreh', dir: 'out', d: 8.6, x: 0.15, w: 3.6, s: 0, anb: 0.7 },
+      D: { typ: 'schieb', dir: 'in', d: 5.0, x: 0.15, w: 3.7, s: 0.6, anb: 0.15 } } },
   },
   stair: {
     on: true,
@@ -799,6 +806,47 @@ function tonneMove(u, v) { // Mitte der Box setzen (Ziehen im Modell) und in Abs
   S.hof = Math.max(-3, Math.min(5, r(T.F.dist(u, v) + Math.min(...T.off.map(o => o[0] * T.F.b[0] + o[1] * T.F.b[1])))));
   S.str = Math.max(-1, Math.min(12, r(ASPHALT_V - v - Math.max(...T.off.map(o => o[1])))));
 }
+// ---- Hofzaun mit Tor: Verlauf je Variante ----
+const HZ_V = {
+  A: { name: 'Blau: Tor direkt an der Straße', col: 0x2456e0, css: '#2456e0' },
+  B: { name: 'Rot: Tor zurückgesetzt, Zaun mit Versatz', col: 0xd8231b, css: '#d8231b' },
+  C: { name: 'Grün: gerade zur Garage', col: 0x1fae2f, css: '#1fae2f' },
+  D: { name: 'Neu: Schiebetor hinter dem Beet', col: 0xe08a00, css: '#e08a00' },
+};
+const HZ_TYP = { dreh: 'Drehtor, 2 Flügel', schieb: 'Schiebetor auf Schiene' };
+const HZ_P = 0.12, HZ_LAP = 0.35, HZ_PED = 1.0; // Torpfosten, Überstand des Schiebetors, lichte Weite der Gehtür
+function hzGeo(id = CFG.vp.hz.v) {
+  const V = CFG.vp.hz.vars[id], F = garFrame(), K = kerbB4(), aS = 0.1 + CFG.vp.spN * CFG.vp.spW + V.s, b0 = F.G.L - V.anb, segs = [];
+  const kerb = (v) => { const q = (v - K.K[1]) / K.e[1]; return [K.K[0] + q * K.e[0], v]; }, edge = (u) => 30.64 + (u + 12.43) * (30.17 - 30.64) / 13.14; // Asphaltkante vor dem Hof
+  const side = (v) => F.P(aS, (v - F.O[1] - aS * F.c[1]) / F.e[1]), wall = F.P(F.G.W, b0), lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const add = (a, b, kind) => { if (len(a, b) > 0.05) segs.push({ a, b, kind: kind || 'zaun' }); };
+  const near = (p, P) => { let m = Infinity, q = null; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2)), c = lerp(a, b, t), d = len(p, c); if (d < m) { m = d; q = c; } } return { q, d: m }; };
+  let L, R, end, west, room, box = false; // L / R = lichte Kanten des Tors, west = Anfang des Zauns, room = Platz links vom Tor
+  if (id === 'A') {
+    let g = side(30); for (let i = 0; i < 4; i++) g = side(edge(g[0]) - V.d);
+    const du = len([0, 0], [1, 0.0358]), t = [-1 / du, 0.0358 / du]; end = g; R = [g[0] + t[0] * (HZ_P / 2 + V.x), g[1] + t[1] * (HZ_P / 2 + V.x)]; L = [R[0] + t[0] * V.w, R[1] + t[1] * V.w];
+    const A = altzaunGeo(), pL = [L[0] + t[0] * HZ_P / 2, L[1] + t[1] * HZ_P / 2]; west = A.post;
+    const T = CFG.vp.tonne.on ? tonneGeo() : null, n1 = T && near(pL, T.pts), n2 = T && near(A.post, T.pts);
+    if (T && n1.d < 3 && n2.d < 3) { box = true; add(A.post, n2.q); add(n1.q, pL); room = n1.d; } else { add(A.post, pL); room = len(A.post, pL); } // das Tonnenhaus schließt die Lücke
+  } else {
+    const v = ASPHALT_V - V.d; west = [nwU(v) + CFG.vp.zaun.off, v]; end = id === 'C' ? wall : side(v);
+    const D = len(west, end), t = [(end[0] - west[0]) / D, (end[1] - west[1]) / D]; let k = kerb(v); for (let i = 0; i < 4; i++) k = kerb(west[1] + t[1] * (k[0] - west[0]) / t[0]); // Pflasterkante auf der Linie
+    const s0 = len(west, k) + V.x, at = (q) => [west[0] + t[0] * q, west[1] + t[1] * q]; L = at(s0); R = at(s0 + V.w); add(west, at(s0 - HZ_P / 2)); room = s0 - HZ_P;
+  }
+  const g = len(L, R), t = [(R[0] - L[0]) / g, (R[1] - L[1]) / g], inn = [t[1], -t[0]], pR = [R[0] + t[0] * HZ_P / 2, R[1] + t[1] * HZ_P / 2], pL = [L[0] - t[0] * HZ_P / 2, L[1] - t[1] * HZ_P / 2]; // inn = zum Haus
+  const over = id === 'A' ? 0 : -((end[0] - pR[0]) * t[0] + (end[1] - pR[1]) * t[1]); // > 0: Tor ragt über den Verlauf hinaus
+  if (over < 0.02 && id !== 'A') add(pR, end); if (id === 'A') add(pR, end);
+  let ped = null; const last = id === 'C' ? segs.pop() || { a: pR, b: wall } : null, a = id === 'C' ? last.a : F.P(aS, b0); if (id !== 'C') add(end, a);
+  { const D = len(a, wall), need = HZ_PED + 0.2; // letztes Stück bis zur Garage, dort die Gehtür
+    if (CFG.vp.hz.ped && D >= need) { const p1 = lerp(wall, a, 0.1 / D), p0 = lerp(wall, a, (0.1 + HZ_PED) / D); add(a, p0); ped = { a: p0, b: p1 }; add(p1, wall); } else add(a, wall); }
+  const poly = [west, ...segs.flatMap(q => [q.a, q.b])], hof = [west, L, R, ...(id === 'C' ? [] : [end, a]), wall, F.Wc, F.S, [boundaryUAt(F.S[1]), F.S[1]], [boundaryUAt(9.6), 9.6], [nwU(9.6), 9.6]];
+  const leaf = V.w / 2 - 0.02, din = V.dir === 'in' ? 1 : -1, hinge = [[L, t], [R, [-t[0], -t[1]]]].map(([p, d], i) => ({ p, d, o: [inn[0] * din, inn[1] * din], sgn: (i ? 1 : -1) * din }));
+  const park = Math.min(...[L, R].map(p => edge(p[0]) - p[1])) - (V.typ === 'dreh' && V.dir === 'out' ? leaf : 0); // Platz vor dem Tor bis zum Asphalt
+  return { id, V, segs, ped, L, R, pL, pR, t, inn, end, west, wall, room, box, over, leaf, hinge, park, edge, poly, area: polyArea(hof), fence: segs.reduce((q, x) => q + len(x.a, x.b), 0), corner: F.P(aS, b0) };
+}
+function hzSweep(H) { // Punkte, die die Torflügel beim Öffnen überstreichen
+  if (H.V.typ !== 'dreh') return []; const o = []; for (const h of H.hinge) for (let a = 0; a <= 90; a += 7.5) for (let r = 0.3; r <= H.leaf + 1e-6; r += (H.leaf - 0.3) / 8) { const c = Math.cos(a * Math.PI / 180) * r, q = Math.sin(a * Math.PI / 180) * r; o.push([h.p[0] + h.d[0] * c + h.o[0] * q, h.p[1] + h.d[1] * c + h.o[1] * q]); } return o;
+}
 function polyArea(P) { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(a) / 2; }
 const ZAUN = {
   bau: { name: 'Bauzaun (heute)', k: 6, h: 2.0, note: 'Gitter, teils mit kaputten Schilfmatten. Im Modell rund 30 % blickdicht.' },
@@ -912,6 +960,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <button role="tab" id="t-pl" aria-selected="false" aria-controls="p-pl">Pflanzen</button>
       <button role="tab" id="t-vp" aria-selected="false" aria-controls="p-vp">Straßenseite</button>
       <button role="tab" id="t-to" aria-selected="false" aria-controls="p-to">Tonnenhaus</button>
+      <button role="tab" id="t-hz" aria-selected="false" aria-controls="p-hz">Hofzaun</button>
       <button role="tab" id="t-ga" aria-selected="false" aria-controls="p-ga">Garage</button>
       <button role="tab" id="t-st" aria-selected="false" aria-controls="p-st">Treppe</button>
       <button role="tab" id="t-sa" aria-selected="false" aria-controls="p-sa">Sauna</button>
@@ -1062,6 +1111,47 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
         <h3>Zaun der Schwiegereltern (Bestand)</h3>
         <p class="small muted">Er endet auf unserem Grund und bleibt, wie er ist. Die Grenze aus dem Kataster liegt weiter drüben (rot gestrichelt). Zaunpfosten, Laterne und Stein sind gemessen, die Höhe ist geschätzt. Der alte Grenzstein passt nicht zum Kataster. Bis das geklärt ist, gilt: neben dem Stein höchstens so tief wie der Stein vom Pflaster entfernt ist, oder ganz dahinter (rote Linie am Stein).</p>
         <div class="editor" id="toZaun"></div>
+      </div>
+    </section>
+
+    <section class="tabpane" id="p-hz" role="tabpanel" aria-labelledby="t-hz" hidden>
+      <div class="vdesc">
+        <h2>Hofzaun mit elektrischem Tor</h2>
+        <p class="small muted">Blau, Rot und Grün sind deine Linien aus der Skizze, auf etwa 20 cm genau übertragen. Orange ist ein vierter Vorschlag. Der Zaun NW hinter dem Pavillon läuft jetzt bis an den Zaun der Schwiegereltern.</p>
+        <div class="row"><button class="btn" id="hzV1">Schräg von oben</button><button class="btn" id="hzV2">Von der Straße</button><button class="btn" id="hzV3">Von oben</button></div>
+        <div class="row"><label class="small"><input type="checkbox" id="hz-on" style="accent-color:var(--accent)"> Zeigen</label><label class="small"><input type="checkbox" id="hz-linien" style="accent-color:var(--accent)"> Alle Verläufe als Linien</label></div>
+      </div>
+      <div class="vdesc">
+        <h3>Variante</h3>
+        <div class="plist" id="hzVar"></div>
+        <p class="small" id="hzTxt"></p>
+        <div class="row"><button class="btn primary" id="hzAuf"></button></div>
+        <ul class="tight small checks" id="hzChecks" style="list-style:none;padding:0"></ul>
+      </div>
+      <div class="vdesc">
+        <h3>Anpassen</h3>
+        <div class="row">
+          <div class="ctl"><label for="hz-typ" class="glbl">Tor</label><select id="hz-typ"></select></div>
+          <div class="ctl" id="hzDirW"><label for="hz-dir" class="glbl">Öffnet</label><select id="hz-dir"><option value="in">in den Hof</option><option value="out">zur Straße</option></select></div>
+        </div>
+        <label class="small"><input type="checkbox" id="hz-ped" style="accent-color:var(--accent)"> Gehtür neben der Garage (1,00 m)</label>
+        <div class="editor" id="hzPos"></div>
+        <div class="row"><button class="btn" id="hzReset">Variante zurücksetzen</button></div>
+      </div>
+      <div class="vdesc">
+        <h3>Fahrweg in die Garage</h3>
+        <div class="row"><button class="btn" data-hzdr="rueck">Rückwärts hinein</button><button class="btn" data-hzdr="ausR">Vorwärts hinaus</button><button class="btn" data-hzdr="vor">Vorwärts hinein</button><button class="btn" data-hzdr="ausV">Rückwärts hinaus</button><button class="btn" data-hzdr="">Aus</button></div>
+        <div class="small" id="hzDr"></div>
+      </div>
+      <div class="vdesc">
+        <h3>Vergleich</h3>
+        <div class="tablewrap"><table id="hzTab"></table></div>
+        <div class="row"><button class="btn" id="hzAll">Fahrwege aller Varianten rechnen</button></div>
+        <p class="small muted">Hoffläche: Pflaster und Beete zwischen Hausfront und Zaun, zum Vergleich der Varianten.</p>
+      </div>
+      <div class="vdesc">
+        <h3>Vor dem Bestellen klären</h3>
+        <ul class="tight small" id="hzTodo"></ul>
       </div>
     </section>
 
@@ -1333,6 +1423,11 @@ function load() {
       if (s.vp.spN === 2 || s.vp.spN === 3) CFG.vp.spN = s.vp.spN;
       if (s.vp.b3) { const t = s.vp.b3; if (typeof t.on === 'boolean') CFG.vp.b3.on = t.on; if (TRAMP[t.size]) CFG.vp.b3.size = t.size; for (const f of ['sink', 'du']) if (isFinite(t[f])) CFG.vp.b3[f] = t[f]; }
       if (s.vp.altzaun) for (const f of typeof s.vp.altzaun.stein === 'number' ? ['hof', 'str', 'stein', 'h'] : ['h']) if (typeof s.vp.altzaun[f] === 'number' && isFinite(s.vp.altzaun[f])) CFG.vp.altzaun[f] = s.vp.altzaun[f];
+      if (s.vp.zaun && s.vp.zaun.v1 === 28.4) CFG.vp.zaun.v1 = CFG0.vp.zaun.v1; // alter Standard endete vor dem Zaun der Schwiegereltern
+      if (s.vp.hz && typeof s.vp.hz === 'object') { const t = s.vp.hz, C = CFG.vp.hz;
+        for (const f of ['on', 'ped', 'linien']) if (typeof t[f] === 'boolean') C[f] = t[f]; if (HZ_V[t.v]) C.v = t.v; if (typeof t.h === 'number' && isFinite(t.h)) C.h = t.h;
+        for (const k of Object.keys(HZ_V)) { const q = t.vars && t.vars[k]; if (q) for (const f of Object.keys(C.vars[k])) if (typeof q[f] === typeof C.vars[k][f] && (typeof q[f] !== 'number' || isFinite(q[f]))) C.vars[k][f] = q[f];
+          if (!HZ_TYP[C.vars[k].typ]) C.vars[k].typ = 'dreh'; if (C.vars[k].dir !== 'out') C.vars[k].dir = 'in'; } }
       if (s.vp.tonne && typeof s.vp.tonne === 'object') { const t = s.vp.tonne, C = CFG.vp.tonne, ok = { design: Object.keys(TH.DESIGNS), mat: Object.keys(TH.MATS), handle: ['front', 'back'], pullMode: ['swing', 'slide'], wash: ['none', 'left', 'right'] };
         for (const [f, x] of Object.entries(t)) if (f in C && f !== 'order' && typeof x === typeof C[f] && (typeof x !== 'number' || isFinite(x)) && (!ok[f] || ok[f].includes(x))) C[f] = x;
         if (Array.isArray(t.order)) { const o = t.order.filter(k => TH.BINS[k]).slice(0, 6); if (o.length) C.order = o; } }
@@ -2708,6 +2803,10 @@ function driveObstacles() {
   line('Grenze SO', [[boundaryUAt(F.E[1]), F.E[1]], [0.71, 30.17]], true);
   { const A = altzaunGeo(), [mu, mv] = A.mast; line('Zaun der Schwiegereltern', [A.wall, A.post], true); poly('Mast', [[mu - 0.08, mv - 0.08], [mu + 0.08, mv - 0.08], [mu + 0.08, mv + 0.08], [mu - 0.08, mv + 0.08]], true); }
   if (CFG.vp.tonne.on) { const T = tonneGeo(); poly('Tonnenhaus', T.pts, true); if (T.wash && CFG.vp.tonne.kipp) poly('Waschplatz', T.wash, true); }
+  if (CFG.vp.hz.on) { const H = hzGeo(), sq = (n, [u, v], r) => poly(n, [[u - r, v - r], [u + r, v - r], [u + r, v + r], [u - r, v + r]], true); // Tor offen
+    for (const q of H.segs) line('Hofzaun', [q.a, q.b], true); sq('Torpfosten Hof', H.pL, HZ_P / 2); sq('Torpfosten Hof', H.pR, HZ_P / 2);
+    if (H.ped) ob.push({ name: 'Gehtür', pts: [H.ped.a, H.ped.b], closed: false, tall: true, tuer: true });
+    if (H.V.typ === 'dreh') for (const h of H.hinge) line('Torflügel offen', [h.p, [h.p[0] + h.o[0] * H.leaf, h.p[1] + h.o[1] * H.leaf]], true); }
   if (CFG.vp.cp.typ) for (const [a, b] of carportGeo().posts) { const c = F.P(a, b); poly('Carport-Pfosten', [[c[0] - 0.06, c[1] - 0.06], [c[0] + 0.06, c[1] - 0.06], [c[0] + 0.06, c[1] + 0.06], [c[0] - 0.06, c[1] + 0.06]], true); }
   if (CFG.vp.cars) { const T = CAR_TYPES[CFG.vp.carType] || CAR_TYPES.kombi; for (const c of spCars()) {
     const f = c.e, l = c.c, a = T.L / 2, b = T.B / 2 + T.mir;
@@ -2799,7 +2898,7 @@ function planDrive(mode) { // 'vor' / 'rueck' = einparken; 'ausV' / 'ausR' = aus
 const DRIVE_MAT = { f: new THREE.LineBasicMaterial({ color: 0x2e7d4f, transparent: true, opacity: 0.55 }), r: new THREE.LineBasicMaterial({ color: 0xc0602a, transparent: true, opacity: 0.6 }) };
 const MY_T = { B: MY.B, mir: (MY.Bm - MY.B) / 2, L: MY.L, H: MY.H, df: 1.1, dr: 0.9 };
 const DRIVE_CACHE = new Map();
-function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav, CFG.ga, CFG.vp.altzaun, CFG.vp.tonne.on && tonneGeo().pts, CFG.vp.tonne.wash, CFG.vp.tonne.kipp]); }
+function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav, CFG.ga, CFG.vp.altzaun, CFG.vp.hz.on && [CFG.vp.hz.v, CFG.vp.hz.ped, CFG.vp.hz.vars[CFG.vp.hz.v]], CFG.vp.tonne.on && tonneGeo().pts, CFG.vp.tonne.wash, CFG.vp.tonne.kipp]); }
 function driveEval(pts, ob) { // kleinste echte Abstände je Hindernis (Wände/Autos/Zaun mit Spiegeln, Beete/Kanten mit Karosserie)
   const best = new Map();
   for (let i = 0; i < pts.length; i += 2) { const q = pts[i], rt = carRect(q.x, q.y, q.th, MY.Bm / 2), rl = carRect(q.x, q.y, q.th, MY.B / 2);
@@ -2818,7 +2917,8 @@ function placeDriveCar() {
   const el = $('drT'); if (el && document.activeElement !== el) el.value = String(Math.round(DRIVE.t * 1000));
   req();
 }
-function renderDrive() {
+function renderDrive() { renderDrive0(); const e = $('hzDr'), i = $('drInfo'); if (e && i) e.innerHTML = i.innerHTML; panelEl.querySelectorAll('[data-hzdr]').forEach(b => b.setAttribute('aria-pressed', String(!!DRIVE.mode && b.dataset.hzdr === DRIVE.mode))); }
+function renderDrive0() {
   clearGroup(DRIVE.grp); DRIVE.car = null;
   const info = $('drInfo'); if (!info) return;
   [['drV', 'vor'], ['drR', 'rueck'], ['drAV', 'ausV'], ['drAR', 'ausR']].forEach(([id, m]) => $(id).setAttribute('aria-pressed', String(m === DRIVE.mode)));
@@ -2857,7 +2957,7 @@ function driveStep(now) {
 let WALK_OB = null;
 function walkObstacles() {
   if (WALK_OB) return WALK_OB;
-  const ob = driveObstacles().filter(o => o.tall && o.name !== 'Haus' && o.name !== 'Außentreppe und Podest'), T = CFG.terrasse, vT = -T.depth;
+  const ob = driveObstacles().filter(o => o.tall && o.name !== 'Haus' && o.name !== 'Außentreppe und Podest' && !o.tuer), T = CFG.terrasse, vT = -T.depth;
   const line = (name, pts) => ob.push({ name, pts, closed: false, tall: true }), poly = (name, pts) => ob.push({ name, pts, closed: true, tall: true });
   line('Grenze SO', CFG.boundary.slice().reverse());
   { const Q = VP.podest, sv1 = Q.v1 + Q.steps * Q.stepD, su = Q.u0 - 0.06, sv = Q.v0 - 0.06, H = CFG.haus;   // Sichtschutz am Podest, Wangen der Außentreppe
@@ -3018,7 +3118,7 @@ function buildVorplatz() {
   clearGroup(vpGrp); const g = vpGrp;
   buildGarage(g); buildPodest(g); buildPavillon(g); buildZaunNW(g); buildNbNW(g); buildStaketen(g); buildTrampolin(g);
   if (CFG.vp.car && !DRIVE.mode) buildCar(g);
-  buildSpCars(g); buildCarport(g); WALK_OB = null;
+  buildSpCars(g); buildCarport(g); WALK_OB = null; buildHofzaun();
   if (DRIVE.mode && DRIVE.path && driveKey(DRIVE.mode) !== DRIVE.key0) { clearTimeout(DRIVE.deb); DRIVE.deb = setTimeout(() => showDrive(DRIVE.mode), 400); }
   const [su, sv] = VP.schacht; g.add(cyl(su, sv, 0.36, 0, 0.02, MAT.frame, 20));
   { const S = VP.stufe; g.add(box(S.u0, S.u1, S.v0, S.v1, 0, S.h, MAT.granite)); }
@@ -3046,7 +3146,7 @@ function buildAltzaun(g) { // Holzzaun zur Straße bis zum Mast, Stein daneben (
   const m = label('heutige Zaunlinie', { size: 0.26, bg: 'rgba(61,109,140,0.92)' }), q = A.line; m.position.copy(W(q[0][0] * 0.55 + q[1][0] * 0.45, 0.3, q[0][1] * 0.55 + q[1][1] * 0.45)); g.add(m);
 }
 function buildTonne() {
-  clearGroup(toGrp); buildAltzaun(toGrp); WALK_OB = null;
+  clearGroup(toGrp); buildAltzaun(toGrp); WALK_OB = null; buildHofzaun();
   const S = CFG.vp.tonne; if (!S.on) { TO = null; toRun = false; applyLabels(); req(); return; }
   const T = tonneGeo(), G = T.G; TO = TH.build(clone(S), TO); TO.root.position.copy(W(T.c[0], 0, T.c[1])); TO.root.rotation.y = T.th; toGrp.add(TO.root);
   toRun = true; toLast = 0;
@@ -3067,6 +3167,51 @@ function toStep(now) { // Klappen, Türen und Tonnen bewegen
   toRun = TH.step(TO, dt); if (!toRun) toLast = 0; return true;
 }
 function toCmd(f) { if (!TO) return; f(TO); toRun = true; toLast = 0; req(); renderToBins(); }
+// ---------- Hofzaun mit Tor ----------
+const hzGrp = new THREE.Group(); root.add(hzGrp);
+const HZ = { leaves: [], slide: null, t: 0, auf: false, last: 0, mid: null };
+const HZ_ST = new THREE.MeshLambertMaterial({ color: 0x3a3f42 });
+function staves(L, h, y0) { const n = Math.max(1, Math.round(L / 0.13)), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, h, 0.025), MAT.larch, n), M = new THREE.Matrix4(); // 4 cm breit, 9 cm Lücke
+  for (let i = 0; i < n; i++) { M.makeTranslation((i + 0.5) * L / n, y0 + h / 2, 0); im.setMatrixAt(i, M); } im.castShadow = im.receiveShadow = true; im.frustumCulled = false; return im; }
+function hzFrame(a, d) { const g = new THREE.Group(); g.position.copy(W(a[0], groundH(a[0], a[1]), a[1])); g.rotation.y = Math.atan2(d[1], d[0]); return g; } // lokal x entlang d
+function hzBar(g, x0, x1, y0, y1, z, dz, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, dz), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.castShadow = m.receiveShadow = true; g.add(m); }
+function hzPanel(L, h, strut) { // Torflügel oder Tür: Stahlrahmen mit Lärchenstaketen
+  const g = new THREE.Group(), y0 = 0.06; hzBar(g, 0, L, y0, y0 + 0.05, 0, 0.05, HZ_ST); hzBar(g, 0, L, h - 0.05, h, 0, 0.05, HZ_ST); hzBar(g, 0, 0.05, y0, h, 0, 0.05, HZ_ST); hzBar(g, L - 0.05, L, y0, h, 0, 0.05, HZ_ST);
+  if (strut) { const D = Math.hypot(L - 0.1, h - 0.16), m = new THREE.Mesh(new THREE.BoxGeometry(D, 0.04, 0.03), HZ_ST); m.position.set(L / 2, (h + y0) / 2, 0); m.rotation.z = -Math.atan2(h - 0.16, L - 0.1); g.add(m); }
+  const s = staves(L - 0.1, h - y0 - 0.02, y0 + 0.01); s.position.set(0.05, 0, 0.035); g.add(s); return g;
+}
+function buildHofzaun() {
+  clearGroup(hzGrp); HZ.leaves = []; HZ.slide = null; HZ.mid = null; HZ.lines = new THREE.Group(); hzGrp.add(HZ.lines); const S = CFG.vp.hz; if (!S.on) { req(); return; }
+  const H = hzGeo(), h = S.h, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), dir = (a, b) => { const l = len(a, b); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const post = ([u, v], r, hh, mat) => { const g = hzFrame([u, v], H.t); hzBar(g, -r, r, 0, hh, 0, 2 * r, mat); hzGrp.add(g); };
+  for (const q of H.segs) { const L = len(q.a, q.b), g = hzFrame(q.a, dir(q.a, q.b)); if (L > 0.15) g.add(staves(L, h - 0.05, 0.05)); for (const y of [0.3, h - 0.3]) hzBar(g, 0, L, y - 0.035, y + 0.035, -0.03, 0.035, MAT.larchDark);
+    const n = Math.max(1, Math.ceil(L / 1.9)); for (let i = 0; i <= n; i++) { const x = L * i / n; hzBar(g, x - 0.045, x + 0.045, 0, h + 0.04, -0.07, 0.09, MAT.larchDark); } hzGrp.add(g); }
+  post(H.pL, HZ_P / 2, h + 0.15, HZ_ST); post(H.pR, HZ_P / 2, h + 0.15, HZ_ST);
+  { const g = hzFrame(H.pR, H.t); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 12), new THREE.MeshBasicMaterial({ color: 0xf2a01e })); m.position.y = h + 0.2; g.add(m); hzGrp.add(g); } // Blinkleuchte
+  if (H.ped) { const g = hzFrame(H.ped.a, dir(H.ped.a, H.ped.b)); g.add(hzPanel(len(H.ped.a, H.ped.b), h, true)); hzGrp.add(g); post(H.ped.a, 0.05, h + 0.08, HZ_ST); }
+  if (H.V.typ === 'dreh') for (const q of H.hinge) { const g = hzFrame(q.p, q.d), a0 = g.rotation.y; let da = Math.atan2(q.o[1], q.o[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); g.add(hzPanel(H.leaf, h, true)); // Antrieb am Pfosten
+      hzBar(g, 0.1, 0.75, 0.42, 0.52, -0.09, 0.09, HZ_ST); hzGrp.add(g); HZ.leaves.push({ g, a0, da }); }
+  else { const L = H.V.w + HZ_LAP, o = [H.L[0] - H.t[0] * HZ_LAP + H.inn[0] * 0.17, H.L[1] - H.t[1] * HZ_LAP + H.inn[1] * 0.17], g = hzFrame(o, H.t), p0 = g.position.clone(); // läuft hofseitig hinter dem Zaun
+    g.add(hzPanel(L, h, false)); hzBar(g, L / 3, L / 3 + 0.05, 0.06, h, 0, 0.05, HZ_ST); hzBar(g, 2 * L / 3, 2 * L / 3 + 0.05, 0.06, h, 0, 0.05, HZ_ST); hzGrp.add(g);
+    HZ.slide = { g, p0, d: new THREE.Vector3(-H.t[0], 0, H.t[1]).multiplyScalar(H.V.w) };
+    const r = hzFrame([o[0] - H.t[0] * H.V.w, o[1] - H.t[1] * H.V.w], H.t); hzBar(r, 0, L + H.V.w, 0, 0.025, 0, 0.05, MAT.galv); hzBar(r, H.V.w + HZ_LAP - 0.45, H.V.w + HZ_LAP - 0.15, 0, 0.35, 0.2, 0.22, HZ_ST); hzGrp.add(r); }
+  HZ.mid = W((H.L[0] + H.R[0]) / 2, 0.8, (H.L[1] + H.R[1]) / 2);
+  { const l = label(`${H.id}: Tor ${fmt(H.V.w, 2)} m, Zaun ${fmt(H.fence, 1)} m`, { size: 0.32, bg: HZ_V[H.id].css }); l.position.copy(HZ.mid).setY(h + 0.6); hzGrp.add(l); }
+  if (S.linien && ST.tab === 't-hz') for (const [k, x] of Object.entries(HZ_V)) { const G = hzGeo(k), mat = new THREE.MeshBasicMaterial({ color: x.col, transparent: true, opacity: 0.9, depthWrite: false }), y = 0.05 + 0.004 * 'ABCD'.indexOf(k);
+    const all = G.segs.map(q => [q.a, q.b, 0.07]).concat([[G.L, G.R, 0.22]], G.ped ? [[G.ped.a, G.ped.b, 0.22]] : []); // breiter = Tor oder Gehtür
+    for (const [a, b, w] of all) { const g = hzFrame(a, dir(a, b)); const m = new THREE.Mesh(new THREE.BoxGeometry(len(a, b), 0.004, w), mat); m.position.set(len(a, b) / 2, y, 0); g.add(m); HZ.lines.add(g); }
+    if (k !== H.id) { const l = label(k, { size: 0.42, bg: x.css }); const q = { A: 0.5, B: 0.8, C: 0.5, D: 0.2 }[k]; l.position.copy(W(G.L[0] + (G.R[0] - G.L[0]) * q, 0.35, G.L[1] + (G.R[1] - G.L[1]) * q)); hzGrp.add(l); } }
+  hzPose(); applyLabels(); req();
+}
+function hzPose() { const k = HZ.t * HZ.t * (3 - 2 * HZ.t); for (const l of HZ.leaves) l.g.rotation.y = l.a0 + l.da * k; if (HZ.slide) HZ.slide.g.position.copy(HZ.slide.p0).addScaledVector(HZ.slide.d, k); }
+const HZ_WP = new THREE.Vector3();
+function hzStep(now) { // Tor bewegen; im Rundgang öffnet es von selbst, wenn man davor steht
+  if (!CFG.vp.hz.on || !HZ.mid) return false;
+  let goal = HZ.auf || DRIVE.mode ? 1 : 0; if (!active()) { hzGrp.localToWorld(HZ_WP.copy(HZ.mid)); if (HZ_WP.distanceTo(camera.position) < 5) goal = 1; }
+  if (goal === HZ.t) { HZ.last = 0; return false; }
+  const dt = matchMedia('(prefers-reduced-motion: reduce)').matches ? 9 : HZ.last ? Math.min(0.05, (now - HZ.last) / 1000) : 0.016; HZ.last = now;
+  HZ.t = goal > HZ.t ? Math.min(goal, HZ.t + dt / 2.5) : Math.max(goal, HZ.t - dt / 2.5); hzPose(); return true;
+}
 // ---------- Straßenseite: Bodentextur ----------
 function drawVorplatz(c, X, Y, poly, winter) {
   const P = GA.px, H = CFG.haus, GF = garFrame(), R = rng(23);
@@ -3349,6 +3494,9 @@ const VIEWS = [
   { id: 'tonne', name: 'Tonnenhaus' },
   { id: 'tonneStr', name: 'Tonnenhaus von der Straße' },
   { id: 'tonneTop', name: 'Tonnenhaus von oben' },
+  { id: 'hz', name: 'Hofzaun' },
+  { id: 'hzStr', name: 'Hofzaun von der Straße' },
+  { id: 'hzTop', name: 'Hofzaun von oben' },
   { id: 'beet1', name: 'Beet 1' },
   { id: 'beet3', name: 'Trampolin' },
 ];
@@ -3384,6 +3532,9 @@ function viewPose(id) {
   if (id === 'tonne') return { pos: W(-5.2, 3.6, 25.6), tgt: W(-12.0, 0.6, 28.4), fov: 48 };
   if (id === 'tonneStr') return { pos: W(-10.6, 1.7, 35.2), tgt: W(-12.2, 0.9, 27.5), fov: 62 };
   if (id === 'tonneTop') return { pos: W(-12.2, 24, 26.95), tgt: W(-12.2, 0, 27), fov: 28 };
+  if (id === 'hz') return { pos: W(-10.6, 12.5, 12.4), tgt: W(-10.2, 0, 26.0), fov: 50 };
+  if (id === 'hzStr') return { pos: W(-9.6, 2.6, 38.5), tgt: W(-9.8, 0.7, 26.0), fov: 50 };
+  if (id === 'hzTop') return { pos: W(-10.2, 32, 24.95), tgt: W(-10.2, 0, 25), fov: 32 };
   if (id === 'beet3') return { pos: W(-4.6, 7.5, 13.0), tgt: W(-1.4, 0.2, 12.4), fov: 50 };
   if (id === 'beet1') return { pos: W(-12.5, 3.4, 18.5), tgt: W(-9.0, 0.9, 12.0), fov: 55 };
   if (id === 'hof') return { pos: W(-6.5, 1.65, 29.2), tgt: W(-10, 1.6, 12), fov: 62 };
@@ -3425,6 +3576,7 @@ function applyLabels() {
   const inS = SA_IN.includes(ST.view); // in den Sauna-Ansichten keine Beschriftungen und Sichtlinien
   root.traverse(o => { if (o.isSprite) o.visible = on && !inS && !(o.userData.plantLabel && firstPerson() && ST.view !== 'plan'); });
   sightGrp.visible = on && !inS && ST.view !== 'nbBalk' && ST.view !== 'nbTerr';
+  if (HZ.lines) HZ.lines.visible = on;
   ovEl.hidden = !on;
 }
 
@@ -4074,6 +4226,7 @@ const TO_ZAUN = [['tz-hof', 'Zaunpfosten und Laterne bis Pflasterkante', 0.5, 5.
 let toDeb = 0;
 function toChanged() { // nach jeder Änderung: neu bauen, prüfen, speichern; Fahrweg und Blickachsen verzögert
   buildTonne(); renderToInfo(); save(); clearTimeout(toDeb);
+  if ($('p-hz') && ST.tab === 't-hz') renderHz();
   toDeb = setTimeout(() => { if (DRIVE.mode) buildVorplatz(); rebuildSight(); applyLabels(); }, 300);
 }
 function renderToPos() { // Regler an die aktuelle Lage anpassen, ohne sie neu zu erzeugen
@@ -4163,6 +4316,75 @@ function initTonne() { // Bedienelemente einmal anlegen
   $('toOpen').onclick = () => toCmd(T => TH.setAll(T, 'open')); $('toOut').onclick = () => toCmd(T => TH.setAll(T, 'out')); $('toShut').onclick = () => toCmd(T => TH.setAll(T, 'shut'));
 }
 function renderTonne() { renderToOpts(); renderToPos(); renderToBins(); }
+// ---------- Tab Hofzaun ----------
+const HZ_F = { d: ['Torlinie bis Asphalt', 0, 9.5, 0.05], x: ['Tor ab Pflasterkante Beet', 0, 3.5, 0.05], w: ['Lichte Torweite', 2.5, 5, 0.05], s: ['Zaun neben Stellplatz 1', 0.1, 2, 0.05], anb: ['Anschluss Garage ab Straßenecke', 0.1, 2.2, 0.05] };
+const HZ_TXT = {
+  A: 'Größter Hof, aber das Tor steht direkt an der Straße. Das Tonnenhaus schließt die Lücke zum Zaun der Schwiegereltern und ist vom Hof aus zu bedienen. Zur Leerung müssen die Tonnen durchs Tor.',
+  B: 'Vor dem Tor kann ein Auto warten. Das Tonnenhaus steht außerhalb und ist ohne Tor erreichbar. Neben Stellplatz 1 bleibt Platz zum Aussteigen.',
+  C: 'Kürzester Zaun ohne Versatz und viel Platz vor dem Tor, dafür der kleinste Hof. Wer aus der Garage kommt, hat bis zum Tor am wenigsten Platz.',
+  D: 'Lage wie Rot, aber das Tor schiebt sich links hinter den Zaun ins Beet. Kein Flügel schwenkt durch den Hof oder zur Straße. Dafür braucht es eine Schiene mit Fundament über die Einfahrt und bis fast an den Zaun NW. Das Tor nutzt also den Streifen jenseits der heutigen Zaunlinie: erst den Grenzstein klären.',
+};
+function hzChecks(id = CFG.vp.hz.v) {
+  const H = hzGeo(id), { V } = H, S = CFG.vp.hz, out = [], add = (l, t) => out.push([l, t]), m2 = (x) => fmt(x, 2) + ' m', C = VP.car, A = altzaunGeo();
+  const at = (u) => A.wall[1] + (A.post[1] - A.wall[1]) * (u - A.wall[0]) / (A.post[0] - A.wall[0]), zu = nwU(CFG.vp.zaun.v1) + CFG.vp.zaun.off, gz = at(zu) - CFG.vp.zaun.v1;
+  if (Math.abs(gz) < 0.12) add('ok', 'Zaun NW schließt an den Zaun der Schwiegereltern an.'); else add('bad', gz > 0 ? `Zwischen Zaun NW und dem Zaun der Schwiegereltern bleiben ${m2(gz)} Lücke (Ende des Zauns im Reiter Straßenseite).` : `Zaun NW ragt ${m2(-gz)} über den Zaun der Schwiegereltern hinaus.`);
+  if (H.over > 0.02) add('bad', `Das Tor ist ${m2(H.over)} zu breit für diesen Verlauf.`);
+  if (H.park >= MY.L) add('ok', `${m2(H.park)} vor dem Tor: Das Auto wartet ganz auf dem eigenen Grund.`);
+  else add(H.park < 3 ? 'bad' : 'warn', `Nur ${m2(Math.max(0, H.park))} vor dem ${V.typ === 'dreh' && V.dir === 'out' ? 'offenen ' : ''}Tor: Ein wartendes Auto (${m2(MY.L)} lang) steht ${H.park < 1 ? '' : 'zum Teil '}auf der Straße.`);
+  if (V.typ === 'schieb') { const need = V.w + HZ_LAP + 0.05; if (H.room >= need) add('ok', `Das Schiebetor braucht links ${m2(need)}, frei sind ${m2(H.room)}.`); else add('bad', `Das Schiebetor braucht links ${m2(need)}, frei sind nur ${m2(H.room)}.`); }
+  else { const P = hzSweep(H), hit = [], car = [[C.u - C.B / 2, C.v - C.L / 2], [C.u + C.B / 2, C.v - C.L / 2], [C.u + C.B / 2, C.v + C.L / 2], [C.u - C.B / 2, C.v + C.L / 2]], IN = (Q) => P.some(p => inPoly(p[0], p[1], Q));
+    if (P.some(p => p[1] > H.edge(p[0]) + 0.02)) add('bad', 'Die Flügel schwenken über die Straße. Das ist nicht erlaubt, das Tor muss in den Hof öffnen.');
+    if (CFG.vp.tonne.on && IN(tonneGeo().pts)) hit.push('Tonnenhaus'); if (CFG.vp.car && IN(car)) hit.push('Auto im Hof'); if (stellplaetze().some(q => IN(q.pts))) hit.push('Stellplatz 1');
+    if (hit.length) add('bad', `Die Flügel stoßen beim Öffnen an: ${hit.join(', ')}.`); else add('ok', `Die Flügel (je ${m2(H.leaf)}) schwenken frei.`); }
+  if (CFG.vp.tonne.on) { const T = tonneGeo(), G = T.G, z = T.rect([-G.W / 2, G.W / 2, G.D / 2, G.D / 2 + 1.4]);
+    if (V.typ === 'dreh' && H.hinge.some(h => polyGap(z, [h.p, [h.p[0] + h.o[0] * H.leaf, h.p[1] + h.o[1] * H.leaf]], false) < 0.02)) add('warn', 'Bei offenem Tor steht ein Flügel vor dem Tonnenhaus.');
+    const lines = H.segs.map(q => [q.a, q.b]).concat([[H.L, H.R]]); if (lines.some((q, i) => !(id === 'A' && i < 2) && polyGap(T.pts, q, false) < 0.02)) add('bad', 'Der Verlauf schneidet das Tonnenhaus.');
+    if (id === 'A') { add(H.box ? 'ok' : 'warn', H.box ? 'Das Tonnenhaus ist Teil des Zauns.' : 'Das Tonnenhaus schließt die Lücke nicht, der Zaun läuft an ihm vorbei.'); if (H.box) add('warn', `Das Tonnenhaus ist ${m2(G.H)} hoch und eine Kletterhilfe: ${G.H < 1.8 ? 'oben eine Blende aufsetzen oder die Rückseite erhöhen.' : 'Rückseite glatt halten.'}`); } }
+  if (id !== 'C') add(V.s >= 0.55 ? 'ok' : 'warn', `${m2(V.s)} neben der Linie von Stellplatz 1${V.s >= 0.55 ? '' : ': Die Beifahrertür geht kaum auf'}.`);
+  if (!H.ped) add('warn', S.ped ? 'Für die Gehtür ist neben der Garage kein Platz.' : 'Ohne Gehtür muss für jeden Fußgänger das große Tor auf.'); else add('ok', 'Gehtür direkt bei den Stellplätzen.');
+  if (S.h < 1.2) add('warn', `${m2(S.h)} hoch: Kleine Kinder klettern leichter darüber.`);
+  return { H, out };
+}
+function hzDrive(id, mode) { const S = CFG.vp.hz, v0 = S.v, on = S.on; S.v = id; S.on = true; try { const k = driveKey(mode); if (!DRIVE_CACHE.has(k)) DRIVE_CACHE.set(k, planDrive(mode)); return DRIVE_CACHE.get(k); } finally { S.v = v0; S.on = on; } }
+function hzDriveTxt(id, mode, only) { const S = CFG.vp.hz, v0 = S.v, on = S.on; S.v = id; S.on = true; const k = driveKey(mode); S.v = v0; S.on = on; const R = DRIVE_CACHE.get(k); if (!R) return '–'; if (!R.ok) return 'passt nicht'; const n = driveSegs(R.pts).length; return n === 1 ? '1 Zug' : n + ' Züge'; }
+function hzDriveModes() { return CFG.ga.carRev ? [['rueck', 'Rückwärts hinein'], ['ausR', 'Vorwärts hinaus']] : [['vor', 'Vorwärts hinein'], ['ausV', 'Rückwärts hinaus']]; }
+let hzDeb = 0;
+function hzChanged() { buildHofzaun(); WALK_OB = null; renderHz(); save(); clearTimeout(hzDeb); if (DRIVE.mode) hzDeb = setTimeout(() => showDrive(DRIVE.mode), 400); }
+function renderHz() {
+  const S = CFG.vp.hz, V = S.vars[S.v], ic = { ok: '✓', warn: '!', bad: '✕' }, all = Object.keys(HZ_V), R = all.map(k => hzChecks(k)), cur = R[all.indexOf(S.v)];
+  $('hz-on').checked = S.on; $('hz-linien').checked = S.linien; $('hz-ped').checked = S.ped; $('hz-typ').value = V.typ; $('hz-dir').value = V.dir; $('hzDirW').hidden = V.typ !== 'dreh';
+  $('hzVar').innerHTML = all.map(k => `<button class="btn" data-hz="${k}" aria-pressed="${k === S.v}" style="text-align:left"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;background:${HZ_V[k].css}"></span>${k} · ${HZ_V[k].name}</button>`).join('');
+  $('hzVar').querySelectorAll('button').forEach(b => b.onclick = () => { S.v = b.dataset.hz; hzChanged(); });
+  $('hzTxt').textContent = HZ_TXT[S.v]; $('hzAuf').textContent = HZ.auf ? 'Tor schließen' : 'Tor öffnen';
+  $('hzChecks').innerHTML = S.on ? cur.out.map(([l, t]) => `<li class="${l}">${ic[l]} <span style="color:var(--text)">${t}</span></li>`).join('') : '<li>Ausgeblendet.</li>';
+  for (const f of Object.keys(HZ_F)) { const w = $('hz-' + f).parentElement; w.hidden = S.v === 'C' && f === 's'; $('hz-' + f).value = String(V[f]); $('hz-' + f + '-v').textContent = fmt(V[f], 2) + ' m'; }
+  $('hz-x-l').textContent = S.v === 'A' ? 'Tor ab Zaun am Stellplatz' : HZ_F.x[0]; $('hz-h').value = String(S.h); $('hz-h-v').textContent = fmt(S.h, 2) + ' m';
+  const row = (a, f) => `<tr><td>${a}</td>${R.map((r, i) => `<td class="n">${f(r.H, r, all[i])}</td>`).join('')}</tr>`, bad = (r) => r.out.filter(o => o[0] === 'bad').length, wn = (r) => r.out.filter(o => o[0] === 'warn').length;
+  $('hzTab').innerHTML = `<tr><th></th>${all.map(k => `<th style="color:${HZ_V[k].css}">${k}</th>`).join('')}</tr>` + row('Hoffläche (m²)', h => fmt(h.area, 0)) + row('Zaun ohne Tor (m)', h => fmt(h.fence, 1)) + row('Tor licht (m)', h => fmt(h.V.w, 2)) + row('Vor dem Tor frei (m)', h => fmt(Math.max(0, h.park), 1))
+    + row('Tonnen', (h) => h.id === 'A' ? 'innen' : 'außen') + hzDriveModes().map(([m, t]) => row(t, (h, r, k) => hzDriveTxt(k, m))).join('') + row('Konflikte / Hinweise', (h, r) => `${bad(r)} / ${wn(r)}`);
+}
+function initHz() {
+  const S = CFG.vp.hz; $('hz-typ').innerHTML = Object.entries(HZ_TYP).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+  $('hzPos').innerHTML = Object.entries(HZ_F).concat([['h', ['Höhe Zaun und Tor', 0.9, 1.8, 0.05]]]).map(([f, [l, mn, mx, st]]) => `<div class="field"><label for="hz-${f}" id="hz-${f}-l" class="glbl">${l}</label><input type="range" id="hz-${f}" min="${mn}" max="${mx}" step="${st}"><span class="val" id="hz-${f}-v"></span></div>`).join('');
+  for (const f of Object.keys(HZ_F)) $('hz-' + f).oninput = (e) => { S.vars[S.v][f] = +e.target.value; hzChanged(); };
+  $('hz-h').oninput = (e) => { S.h = +e.target.value; hzChanged(); };
+  for (const f of ['typ', 'dir']) $('hz-' + f).onchange = (e) => { S.vars[S.v][f] = e.target.value; hzChanged(); };
+  for (const f of ['on', 'linien', 'ped']) $('hz-' + f).onchange = (e) => { S[f] = e.target.checked; hzChanged(); };
+  $('hzReset').onclick = () => { S.vars[S.v] = clone(CFG0.vp.hz.vars[S.v]); hzChanged(); };
+  $('hzAuf').onclick = () => { HZ.auf = !HZ.auf; $('hzAuf').textContent = HZ.auf ? 'Tor schließen' : 'Tor öffnen'; req(); };
+  $('hzV1').onclick = () => setView('hz'); $('hzV2').onclick = () => setView('hzStr'); $('hzV3').onclick = () => setView('hzTop');
+  panelEl.querySelectorAll('[data-hzdr]').forEach(b => b.onclick = () => showDrive(b.dataset.hzdr));
+  $('hzAll').onclick = () => { const jobs = Object.keys(HZ_V).flatMap(k => hzDriveModes().map(([m]) => [k, m])), n = jobs.length, b = $('hzAll'); b.disabled = true;
+    const next = () => { if (!jobs.length) { b.disabled = false; b.textContent = 'Fahrwege aller Varianten rechnen'; renderHz(); return; } b.textContent = `Rechne ${n - jobs.length + 1} von ${n} …`; setTimeout(() => { hzDrive(...jobs.shift()); renderHz(); next(); }, 30); }; next(); };
+  $('hzTodo').innerHTML = [
+    '<b>Strom:</b> Wo genau liegt das Kabel im Pflaster, und liegt ein Leerrohr dabei? Der Antrieb braucht 230 V an einem Pfosten. Beim Drehtor muss eine Leitung unter der Einfahrt zum zweiten Pfosten, dazu Steuerleitungen für Lichtschranken, Taster und Sprechanlage.',
+    '<b>Sicherheit:</b> Elektrische Tore müssen DIN EN 12453 erfüllen: Kraftbegrenzung, Lichtschranken, gesicherte Quetschstellen an Bändern und Pfosten. Für spielende Kinder wichtig: von einer Fachfirma abnehmen und jährlich prüfen lassen.',
+    '<b>Lücken im Hof:</b> Der Zaun schließt nur die Straßenseite. Offen bleiben der Kiesweg am NW-Giebel und der Durchgang zwischen Haus und Garage. Über beide geht es in den Garten und weiter zum Bach. Dort je eine selbstschließende Tür einplanen, ebenso am Tor zum Nachbarn beim Pavillon.',
+    '<b>Gemeinde:</b> Zäune bis 2 m sind in Bayern meist verfahrensfrei, Bebauungsplan und Satzung gelten trotzdem. Vor Toren kann Stauraum für wartende Autos verlangt werden (GaStellV § 2). Das trifft vor allem Variante A.',
+    '<b>Miteigentümer:</b> Zufahrt zu Haus, Wohnungen und Stellplätzen betrifft alle: Handsender, Klingel, Briefkasten, Paketdienst, Rettungsweg.',
+    '<b>Schwiegereltern:</b> Der Anschluss an ihren Zaun und die offene Frage zum Grenzstein.',
+  ].map(t => `<li>${t}</li>`).join('');
+}
 function markCustom() { if (ST.variant !== 'eigen') { ST.variant = 'eigen'; $('variant').value = 'eigen'; } }
 function afterEdit(keepEditor) {
   const p = ST.plants.find(x => x.id === ST.sel);
@@ -4201,6 +4423,8 @@ panelEl.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click'
   const was = ST.tab; ST.tab = b.id;
   if (b.id === 't-vp') renderVP();
   if (b.id === 't-to') { renderTonne(); if (!ST.view.startsWith('tonne')) setView('tonne'); }
+  if (b.id === 't-hz') { renderHz(); if (!ST.view.startsWith('hz')) setView('hz'); }
+  if ((was === 't-hz') !== (b.id === 't-hz')) buildHofzaun();
   if (b.id === 't-ga') { renderGa(); if (!GA_VIEWS.includes(ST.view)) setView('gaIn'); }
   if ((was === 't-vp') !== (b.id === 't-vp')) rebuildSight();
 }));
@@ -4343,7 +4567,7 @@ $('plToggle').onclick = () => { plantGrp.visible = !plantGrp.visible; $('plToggl
 // ---------- Kamerafahrt (vom Hausmodell in jedem Bild aufgerufen) ----------
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function step(now) {
-  const dr = [driveStep(now), toStep(now)].some(Boolean);
+  const dr = [driveStep(now), toStep(now), hzStep(now)].some(Boolean);
   if (!tween) return dr;
   if (!active()) { tween = null; return false; }
   const k = tween.dur ? Math.min(1, (now - tween.t0) / tween.dur) : 1, e = ease(k);
@@ -4361,7 +4585,7 @@ placeRoot();
 renderVariantSelect();
 buildTerrain(); buildWinLabels(); buildHouseNb(); buildContext(); buildSite(); buildVorplatz(); buildTonne(); buildCtxTrees(); drawGround();
 rebuildPlants(); rebuildSight(); updateSun();
-renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderSaunaFields(); renderSauna(); renderVP(); renderGaFields(); renderGa(); initTonne(); renderTonne();
+renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderSaunaFields(); renderSauna(); renderVP(); renderGaFields(); renderGa(); initTonne(); renderTonne(); initHz(); renderHz();
 applyLabels();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawGround(); buildWinLabels(); buildHouseNb(); buildVorplatz(); buildTonne(); rebuildPlants(); applyLabels(); });
 
@@ -4383,6 +4607,6 @@ return {
     ST.walkAt = ''; return { x: -9.6 + OFF_X, y: 29.6, look: -95 };
   },
   terrace() { const T = CFG.terrasse; return { x0: T.uA + OFF_X, x1: T.over - T.curb + OFF_X, y0: -T.depth + T.curb, y1: 0, z: T.top - T.fill - CFG.haus.floor0 }; },
-  debug: { tonneGeo, tonneChecks, altzaunGeo, showDrive, DRIVE, drag: () => drag, gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
+  debug: { hzGeo, hzChecks, hzDrive, HZ, tonneGeo, tonneChecks, altzaunGeo, showDrive, DRIVE, drag: () => drag, gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
 };
 };
