@@ -11,7 +11,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   await pg.goto('file://'+path.join(ROOT,'index.html'));await pg.waitForTimeout(2000);
   const d=await pg.evaluate(()=>{
     const ST=window.__tour.ST,p=ST.plan(),q=p.q;
-    return {S:ST.S,O:ST.ORDER,CT:ST.CT,GAP:ST.GAP,RAIL:ST.RAIL,D:q.D,pe:q.pe,led:q.led,an:q.an,a:q.a,ret:p.ret,sec:ST.section(q),
+    return {S:ST.S,O:ST.ORDER,CT:ST.CT,GAP:ST.GAP,RAIL:ST.RAIL,D:q.D,pe:q.pe,carW:q.carW,led:q.led,an:q.an,a:q.a,ret:p.ret,sec:ST.section(q),
       segs:q.segs.map(g=>({id:g.id,s0:g.s0,L:g.L,tall:g.tall,rj:g.rj,cj:g.cj})),lines:q.lines.map(g=>({id:g.id,s0:g.s0,s1:g.s1,tall:g.tall,bj:g.bj})),
       boards:p.boards.map(x=>({seg:x.seg.id,a:x.a,b:x.b,miter:x.miter})),clips:p.clips.map(c=>({seg:c.seg.id,s:c.s})),
       carriers:p.carriers.map(x=>({seg:x.seg.id,a:x.a,b:x.b,holes:ST.anchorsOf(x.a,x.b,x.seg.drillMax)})),
@@ -41,7 +41,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
 
   /* Zuschnitt: Säge 3 mm, 1 cm Verschnitt am Anfang */
   const KERF=0.3,TRIM=1;
-  const pack=(list,stock,pre)=>{const raw=[];[...list].sort((x,y)=>y.L-x.L).forEach(w=>{let r=raw.find(r=>r.free>=w.L+KERF);
+  const pack=(list,stock,pre)=>{const raw=[];[...list].sort((x,y)=>y.L-x.L).forEach(w=>{let r=raw.filter(r=>r.free>=w.L+KERF).sort((x,y)=>y.free-x.free)[0];   // Stange mit dem größten Rest
     if(!r){r={free:stock-TRIM,parts:[],stock};raw.push(r);}r.free-=w.L+KERF;r.parts.push(w);});
     raw.forEach((r,i)=>{r.id=pre+(i+1);r.parts.forEach(p=>p.raw=r.id);});return raw;};
   const rawB=pack(stuck,d.S.maxLen,'R'),rawT=pack(plates,d.S.maxLenT,'P');
@@ -67,7 +67,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
     return s+'</svg>';};
   const stuckRows=stuck.map(w=>`<tr><td class="lab">☐ ${w.lab}</td><td><small>${w.raw} · ${w.where}</small></td><td class="n"><b>${f1(w.front)} cm</b><br><small>${mm(w.front)}</small></td>`+
     `<td><small>links: ${w.left}<br>rechts: ${w.right}${w.ex?'<br><b>'+w.ex+'</b>':''}</small></td></tr>`).join('');
-  const plHTML=plates.map(w=>`<div class="car"><div class="ch">☐ <b>${w.lab}</b> · aus ${w.raw} · <b>${f1(w.L)} cm</b> (${mm(w.L)}) × ${f1(d.S.carW)} cm · ◄ Anfang = Seite ${from[w.seg]}</div>
+  const plHTML=plates.map(w=>`<div class="car"><div class="ch">☐ <b>${w.lab}</b> · aus ${w.raw} · <b>${f1(w.L)} cm</b> (${mm(w.L)}) × ${f1(d.carW)} cm · ◄ Anfang = Seite ${from[w.seg]}</div>
     ${ticks(w.L,[...w.holes.map(v=>({v,c:'#c0392b',top:true})),...w.clips.map(v=>({v,c:'#2e6da4'}))])}
     <div class="cl"><span class="r">● Loch Ø 7 mm:</span> ${w.holes.map(f1).join(' · ')} cm<br><span class="bl">● LED-Klammer:</span> ${w.clips.map(f1).join(' · ')} cm</div></div>`).join('');
   const rollHTML=rolls.map((r,i)=>`<li>Rolle ${i+1}: ${r.parts.map(p=>`<b>${p.lab}</b> ${f1(p.L)} cm`).join(' + ')} (Rest ${f1(r.free)} cm)</li>`).join('');
@@ -92,20 +92,21 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <div class="cols"><div class="box"><b>Gemessen, eingerechnet</b>
   <table><tr><td>Akzentwand bis Wandende am Flur</td><td class="n">${f1(S1.L)} cm</td></tr><tr><td>Fensterwand, ganze Länge</td><td class="n">${f1(WALL)} cm</td></tr>
   <tr><td>Akzentwand bis Pfosten (roh)</td><td class="n">${f1(S2.L)} cm</td></tr><tr><td>Pfosten (roh)</td><td class="n">${f1(POST)} cm</td></tr>
-  <tr><td>Pfosten bis Außenwand</td><td class="n">${f1(S3.L)} cm</td></tr><tr><td>Trägerplatte</td><td class="n">${f1(d.S.carW)} × ${f1(d.CT)} cm</td></tr></table></div>
+  <tr><td>Pfosten bis Außenwand</td><td class="n">${f1(S3.L)} cm</td></tr><tr><td>Pfosten vor der Wand (roh)</td><td class="n">14 cm</td></tr><tr><td>Bretter für die Trägerplatte</td><td class="n">19,5 × ${f1(d.CT)} cm</td></tr></table></div>
   <div class="box warn"><b>Vor dem ersten Schnitt prüfen</b>${chk([
-    `<b>Pfosten:</b> Er steht höchstens 16 cm vor der Wand. LED und Leiste laufen davor durch.`,
+    `<b>Fuß der Leiste</b> außen gemessen, also mit dem Schenkel: genau ${f1(FT)} cm? Sonst nicht sägen, Maß an Claude schicken.`,
     `<b>Menge:</b> ${rawB.length} Stuckleisten à 3 m, ${rawT.length} Bretter à 5 m.`,
-    `<b>Fuß der Leiste:</b> genau ${f1(FT)} cm tief? Sonst ändern sich die Gehrungsstücke.`,
+    `<b>Eckverbinder LED:</b> Schenkel ${f1(d.a)} cm lang? Sonst S1-L2 und S2-L2 anpassen.`,
     `<b>Kleber</b> an einem Reststück testen: Er darf die Leiste nicht anlösen.`])}</div></div>
   <h2>So ist es gebaut</h2>
   <div class="cols"><div>${d.sec}<small>Schnitt an der Fensterwand, cm ab Wand bzw. ab Decke. Schenkel, Fußstärke und Nase der Leiste nach Foto.</small></div><div><ul>
   <li><b>Trägerplatte</b> in der Betondecke verschraubt, 1 cm Luft zur Wand. Trägt Schiene und LED.</li>
   <li><b>Stuckleiste</b> direkt davor <b>geklebt</b>: Fuß an die Decke und an die Plattenkante. Keine Löcher.</li>
-  <li><b>Am Pfosten:</b> Platte und Schiene enden davor und beginnen dahinter neu. Leiste und LED laufen durch.</li>
+  <li><b>Tiefe ${f1(d.D)} cm:</b> das kleinste Maß, bei dem die Leiste vor dem rohen Pfosten durchläuft (${f1(d.pe-14)} cm Luft).</li>
+  <li><b>Am Pfosten:</b> Platte, LED und Schiene enden und beginnen dahinter neu. Nur die Leiste läuft durch.</li>
   <li><b>Am Hochschrank:</b> Platte, Schiene und LED enden vor der Front. Nur die Leiste geht bis zur Außenwand.</li>
   <li><b>Am Flur:</b> Rückläufer S1-E schließt die Leiste zur Wand. Hier kommt der Strom an.</li>
-  <li><b>Balken später:</b> Leiste und LED auf Balkenbreite aussägen. Platte und Schiene bleiben.</li></ul>
+  <li><b>Balken später:</b> nur die Leiste auf Balkenbreite aussägen. Die Pfostenverkleidung endet unter der Leiste.</li></ul>
   <h3>Beschriftung (Bleistift, Rückseite)</h3><ul>
   <li><b>S1</b> Akzentwand · <b>F</b> ganze Fensterwand · <b>S2</b> Ecke bis Pfosten · <b>S3</b> ab Pfosten</li>
   <li><b>B</b> Stuckleiste · <b>T</b> Trägerplatte · <b>E</b> Rückläufer · <b>L</b> LED-Profil · <b>R</b> Schiene · <b>V</b> Vorhang</li>
@@ -124,7 +125,8 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   </div>
 
   <div class="page">
-  <h2>Garage 2 · Trägerplatten: ${rawT.length} Bretter à 5 m (${f1(d.S.carW)} × ${f1(d.CT)} cm)</h2>
+  <h2>Garage 2 · Trägerplatten: ${rawT.length} Bretter à 5 m, auf ${f1(d.carW)} cm Breite gesägt</h2>
+  <small>Erst ablängen, dann jedes Stück längs von 19,5 auf <b>${f1(d.carW)} cm</b> sägen (Tischkreissäge oder Handkreissäge mit Schiene). Die Werkskante kommt nach vorne zur Leiste.</small>
   ${stock(rawT,'#e2cfa6',TRIM)}
   <h3>Anreißen, bohren, Klammern setzen</h3>
   <small>Maße ab dem Anfang ◄. Unterseite (zum Raum) nach oben legen. Quer gemessen <b>ab der Wandkante</b>: Schraubenlöcher ${f1(d.an-d.GAP)} cm, Mitte LED-Klammer ${f1(d.led+1-d.GAP)} cm,
@@ -137,9 +139,9 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <div class="page">
   <h2>Garage 3 · LED-Profil, LED-Streifen, Schiene</h2>
   <h3>LED-Profil (6 × 2 m, Alu-Blatt oder Metallsäge, entgraten)</h3>${stock(bars,'#dfe3e8',0)}
-  <small>S1-L und F-L beginnen am Eckverbinder (Schenkel geschätzt ${f1(d.a)} cm: am Teil messen und das jeweils letzte, gekürzte Stück anpassen). Stöße mit Längsverbinder Typ X.</small>
+  <small>S1-L und S2-L beginnen am Eckverbinder (Schenkel geschätzt ${f1(d.a)} cm: am Teil messen und das gekürzte Stück anpassen). Stöße mit Längsverbinder Typ X.</small>
   <h3>LED-Streifen (3 × 5 m): nur an Schnittmarken schneiden, auf die nächste Marke abrunden</h3><ul>${rollHTML}</ul>
-  <small>Verbinder Slim an der Ecke und am Stoß in der Fensterwand. Einspeisung folgt: Ende am Flur frei lassen.</small>
+  <small>Verbinder Slim an der Ecke und am Stoß in S3. Am Pfosten sind die Streifen getrennt: Dort braucht es eine Kabelbrücke. Einspeisung folgt: Ende am Flur frei lassen.</small>
   <h3>Vorhangschiene PRIMAX (geliefert)</h3><ul>
   <li><b>S2-R</b> 240 cm: Platz ${f1(S2.L)} cm. Mit Endkappen probehalten, sonst kürzen.</li>
   <li><b>S3-R1 … R3</b> 3 × 180 cm mit 2 Verbindern: Platz ${f1(TALL)} cm bis zur Schrankfront, 1 cm Abstand zum Pfosten.</li>
@@ -153,7 +155,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <h2>Packliste: einmal aus der Garage ins Haus</h2>
   <div class="cols"><div>
   <h3>Teile</h3>${chk([`${plates.length} Trägerplatten: ${plates.map(p=>p.lab).join(', ')}`,`${stuck.length} Stuckleisten: ${stuck.map(p=>p.lab).join(', ')}`,'Reststücke Stuckleiste (Ersatz, Zulagen)',
-   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen, 3 Verbinder Slim','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
+   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen, 3 Verbinder Slim','Kabelbrücke für den Pfosten: ca. 40 cm Kabel 2-adrig, 2 Anschlüsse für COB-Streifen (gehört zur Elektrik)','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
   <h3>Schrauben, Kleber, Farbe</h3>${chk([`${Math.ceil(d.holes*1.2)} Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm (${d.holes} nötig)`,`${Math.ceil(nRail*1.2)} Senkkopf 3,5 × 16 mm für die Schiene (${nRail} nötig)`,`Reserve 3 × 12 mm (${nClip} Klammern sind gesetzt)`,
    '4 Kartuschen Montagekleber: lösemittelfrei, für Styropor/Hartschaum geeignet, hohe Anfangshaftung','1 Kartusche Acryl weiß, überstreichbar','Feinspachtel, Wandfarbe weiß, Tiefgrund falls die Decke kreidet','Abdeckfolie, Malerkrepp, Müllbeutel'])}
   </div><div>
@@ -165,7 +167,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <li>Schraubenlinie (${f1(d.an)} cm ab Wand) orten. Treffer unter einem Loch: 3 cm daneben neu durch die Platte bohren.</li>
   <li><b>Platten:</b> S2-T1 in die Ecke, dann S1-T1 stumpf daran, dann S3 ab dem Pfosten. Stützen, durch die Platte 50 mm tief in den Beton bohren, aussaugen, schrauben.</li>
   <li><b>Schiene</b> an die Bleistiftlinie schrauben, vorher Gleiter aufschieben.</li>
-  <li><b>LED-Profile</b> einklicken, Streifen einkleben, Ecke und Stoß verbinden. Vor dem Pfosten hängt das Profil ${f1(POST)} cm frei: Dort keinen Profilstoß.</li>
+  <li><b>LED-Profile</b> einklicken, Streifen einkleben, Ecke und Stoß verbinden. Am Pfosten S2 und S3 mit der Kabelbrücke verbinden und testen, <b>bevor</b> die Leiste klebt.</li>
   <li><b>Leiste trocken probehalten:</b> F-B1 und S1-B1 zusammen in der Ecke, dann die übrigen Stücke.</li>
   <li><b>Kleben:</b> zwei Raupen auf den Fuß oben, eine an die Plattenkante, Stoßflächen ebenfalls. Reihenfolge F-B1, S1-B1, F-B2, F-B3, S1-B2. F-B3 über dem Hochschrank von vorn einschieben und mit Keilen hochdrücken. Mit Latten und Krepp halten, bis der Kleber trägt.</li>
   <li>Stöße und Gehrungen spachteln, schleifen, Fuge zur Decke mit Acryl, Schlussanstrich.</li>
