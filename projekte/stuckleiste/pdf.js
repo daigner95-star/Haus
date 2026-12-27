@@ -13,9 +13,9 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
     const ST=window.__tour.ST,p=ST.plan(),q=p.q;
     return {S:ST.S,O:ST.ORDER,CT:ST.CT,GAP:ST.GAP,RAIL:ST.RAIL,D:q.D,pe:q.pe,carW:q.carW,led:q.led,an:q.an,a:q.a,sec:ST.section(q),wire:ST.wiring(p),psu:ST.psuPlan(p),el:p.el,
       segs:q.segs.map(g=>({id:g.id,s0:g.s0,L:g.L,tall:g.tall,rj:g.rj,cj:g.cj})),lines:q.lines.map(g=>({id:g.id,s0:g.s0,s1:g.s1,tall:g.tall,bj:g.bj})),
-      boards:p.boards.map(x=>({seg:x.seg.id,a:x.a,b:x.b,miter:x.miter})),clips:p.clips.map(c=>({seg:c.seg.id,s:c.s})),
+      boards:p.boards.map(x=>({seg:x.seg.id,a:x.a,b:x.b,miter:x.miter,holes:x.holes.map(h=>h-x.a)})),clips:p.clips.map(c=>({seg:c.seg.id,s:c.s})),
       carriers:p.carriers.map(x=>({seg:x.seg.id,a:x.a,b:x.b,holes:ST.anchorsOf(x.a,x.b,x.seg.drillMax)})),
-      leds:p.led.map(x=>({seg:x.seg.id,L:x.L})),rails:p.rails.map(x=>({L:x.L,rj:x.seg.rj})),curt:p.curt,curtH:p.curtH,holes:p.anchors.length};
+      leds:p.led.map(x=>({seg:x.seg.id,L:x.L})),rails:p.rails.map(x=>({L:x.L,rj:x.seg.rj})),curt:p.curt,curtH:p.curtH,holes:p.anchors.length,foot:p.foot.length};
   });
 
   const f1=v=>(Math.round(v*10)/10).toLocaleString('de-DE',{maximumFractionDigits:1});
@@ -29,8 +29,8 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   d.lines.forEach(g=>{const bs=d.boards.filter(x=>x.seg===g.id),s1=g.id==='S1';
     bs.forEach((x,i)=>{const L=x.b-x.a,last=i===bs.length-1;
       const st=x.miter?'<b>Gehrung innen</b> (vorne kurz, Fuß lang)':'gerade 90°', en='gerade 90°';
-      const o={lab:`${g.id}-B${i+1}`,L,front:x.miter?L-FT:L,left:s1?st:en,right:s1?en:st,where:`${f1(x.a-g.s0)}–${f1(x.b-g.s0)} cm ab ${s1?'Fensterwand':'Akzentwand'}`,ex:''};
-      if(!s1&&last)o.ex=`Über dem Hochschrank: am linken Ende auf ${f1(overLen)} cm Länge die Unterkante 8 mm kürzen.`;
+      const o={lab:`${g.id}-B${i+1}`,L,front:x.miter?L-FT:L,left:s1?st:en,right:s1?en:st,where:`${f1(x.a-g.s0)}–${f1(x.b-g.s0)} cm ab ${s1?'Fensterwand':'Akzentwand'}`,ex:`Löcher im Fuß: ${x.holes.map(f1).join(' · ')} cm ab ${s1?'Ende Fensterwand (links)':'Ende Akzentwand (rechts)'}`};
+      if(!s1&&last)o.ex+=`<br>Über dem Hochschrank: am linken Ende auf ${f1(overLen)} cm Länge die Unterkante 8 mm kürzen.`;
       stuck.push(o);});});
   /* Trägerplatten */
   const plates=[];
@@ -69,6 +69,9 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
     <div class="cl"><span class="r">● Loch Ø 7 mm:</span> ${w.holes.map(f1).join(' · ')} cm<br><span class="bl">● LED-Klammer:</span> ${w.clips.map(f1).join(' · ')} cm</div></div>`).join('');
   const rollHTML=[1,2,3].map(n=>`<li><b>Rolle ${n}:</b> ${d.el.strips.filter(x=>x.roll===n).map(x=>`<b>${x.lab||x.id}</b> ${f1(x.L)} cm`).join(' + ')}</li>`).join('');
   const curtRows=d.curt.map(c=>`<tr><td class="lab">☐ ${c.id}</td><td>${c.name}</td><td class="n">${f1(c.w)} cm</td><td class="n">${f1(2*c.w)} cm</td><td class="n">${c.n}</td><td class="n">${f1(c.stack)} cm</td></tr>`).join('');
+  const nBet=Math.ceil((d.holes+d.foot)*1.2/5)*5;
+  const buy=a=>'<table><tr><th>Was</th><th class="n">Menge</th><th>Wofür</th></tr>'+a.map(x=>`<tr><td>☐ <b>${x[0]}</b></td><td class="n">${x[1]}</td><td><small>${x[2]}</small></td></tr>`).join('')+'</table>';
+  const labs=stuck.map(x=>x.lab),fl=labs.filter(x=>x[0]==='F'),lastB=fl[fl.length-1],ord=['F-B1','S1-B1',...fl.slice(1),...labs.filter(x=>x[0]==='S'&&x!=='S1-B1')].join(', ');
   const chk=a=>'<ul class="chk">'+a.map(x=>`<li>☐ ${x}</li>`).join('')+'</ul>';
   const html=`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Stuckleiste – Zuschnitt und Packliste</title><style>
   body{font:10pt/1.35 Inter,Arial,sans-serif;color:#1d1d1b;margin:0}
@@ -92,13 +95,13 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <tr><td>Pfosten bis Außenwand</td><td class="n">${f1(S3.L)} cm</td></tr><tr><td>Pfosten vor der Wand (roh)</td><td class="n">14 cm</td></tr><tr><td>Bretter für die Trägerplatte</td><td class="n">19,5 × ${f1(d.CT)} cm</td></tr></table></div>
   <div class="box warn"><b>Vor dem ersten Schnitt prüfen</b>${chk([
     `<b>Leiste und Bretter:</b> Leiste 15 cm hoch, Fuß ${f1(FT)} cm außen, Bretter 19,5 × ${f1(d.CT)} cm.`,
-    `<b>Menge:</b> ${rawB.length} Stuckleisten à 3 m, ${rawT.length} Bretter à 5 m.`,
+    `<b>Menge:</b> ${rawB.length} Stuckleisten à ${f1(d.S.maxLen/100)} m (alle 6, es bleibt kein Ersatz), ${rawT.length} Bretter à 5 m.`,
     `<b>Eckverbinder LED:</b> Schenkel ${f1(d.a)} cm lang? Sonst S1-L2 und S2-L2 anpassen.`,
-    `<b>Kleber</b> an einem Reststück testen: Er darf die Leiste nicht anlösen.`])}</div></div>
+    `<b>Material der Leiste:</b> Ist sie aus Schaum, unter jede Schraube eine Scheibe (höchstens Ø 18 mm).`])}</div></div>
   <h2>So ist es gebaut</h2>
   <div class="cols"><div>${d.sec}<small>Schnitt an der Fensterwand, cm ab Wand bzw. ab Decke. Schenkel, Fußstärke und Nase der Leiste nach Foto.</small></div><div><ul>
   <li><b>Trägerplatte</b> in der Betondecke verschraubt, 1 cm Luft zur Wand. Trägt Schiene und LED.</li>
-  <li><b>Stuckleiste</b> direkt davor <b>geklebt</b>: Fuß an die Decke und an die Plattenkante. Keine Löcher.</li>
+  <li><b>Stuckleiste</b> direkt davor durch den Fuß <b>verschraubt</b>, ${d.foot} Schrauben. Nur über dem Hochschrank geklebt, dort passt kein Bohrhammer hin.</li>
   <li><b>Tiefe ${f1(d.D)} cm:</b> das kleinste Maß, bei dem die Leiste vor dem rohen Pfosten durchläuft (${f1(d.pe-14)} cm Luft).</li>
   <li><b>Am Pfosten:</b> Platte, LED und Schiene enden und beginnen dahinter neu. Nur die Leiste läuft durch.</li>
   <li><b>Am Hochschrank:</b> Platte, Schiene und LED enden vor der Front. Nur die Leiste geht bis zur Außenwand.</li>
@@ -111,13 +114,14 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   </div>
 
   <div class="page">
-  <h2>Garage 1 · Stuckleisten: ${rawB.length} Stück à 3 m</h2>
-  <small>Am Anfang jeder Leiste 1 cm gerade schneiden. Die Balken zeigen die größte Länge des Teils (bei Gehrung innen ist das der Fuß).</small>
-  ${stock(rawB,'#fbfaf6',TRIM)}
+  <h2>Garage 1 · Stuckleisten: ${rawB.length} Stück à ${f1(d.S.maxLen/100)} m</h2>
+  <small><b>Die 6 Leisten reichen genau, ein Fehlschnitt kostet eine neue Leiste.</b> Am Anfang jeder Leiste 1 cm gerade schneiden. Größte Länge = bei Gehrung innen der Fuß.</small>
+  <ul>${rawB.filter(x=>x.parts.length===1).map(x=>`<li><b>${x.id}</b>: ${x.parts[0].lab}, größte Länge ${f1(x.parts[0].L)} cm</li>`).join('')}</ul>${stock(rawB.filter(x=>x.parts.length>1),'#fbfaf6',TRIM)}
   <table><tr><th>Label</th><th>Woher · wohin</th><th class="n">Vorderseite</th><th>Enden (Einbaulage, von vorne gesehen)</th></tr>${stuckRows}</table>
-  <h3>Gehrungen: ein Reststück opfern und die Ecke zuerst probehalten</h3><ul>
+  <h3>Gehrungen: zuerst an einer alten Latte üben, dann die Ecke probehalten</h3><ul>
   <li>Sägen wie auf dem Foto: Fuß flach auf den Tisch, glatte Seite an den Anschlag, Blatt waagrecht 45° drehen, senkrecht schneiden. Die Leiste steht dabei auf dem Kopf und du siehst ihre Rückseite: Links in der Tabelle ist auch an der Säge links.</li>
   <li><b>Nur zwei Gehrungen</b>, S1-B1 und F-B1 in der Raumecke: Der Fuß ist ${f1(FT)} cm länger als die Vorderseite.</li>
+  <li><b>Löcher im Fuß:</b> Ø 7 mm, 1 cm ab der Hinterkante, unten leicht versenken. Bei Gehrung ab der langen Spitze am Fuß messen.</li>
   <li>Feine Zähne, langsam. Über dem Hochschrank 8 mm unten ab: Das bleibt unter der Nase (glatter Rand 9 mm). Ist die Lücke kleiner als 14,7 cm, entsprechend mehr.</li></ul>
   </div>
 
@@ -130,7 +134,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   Achse Vorhangschiene ${f1(d.S.railAx-d.GAP)} cm (Bleistiftlinie auf S2 und S3). Löcher unten versenken. Klammern Typ U mit 3 × 12 mm. Oberseite mit „DECKE“ beschriften.</small>
   <div style="height:5px"></div>${plHTML}
   <h3>Vor dem Verladen streichen</h3><ul><li>Trägerplatten unten und an der Wandkante weiß (vor den Klammern): Man sieht sie von schräg unten, und Weiß wirft mehr Licht zurück.</li>
-  <li>Stuckleisten vorne, unten und innen vorstreichen. Klebeflächen am Fuß und die Schnittkanten frei lassen. Schlussanstrich nach dem Spachteln im Haus.</li></ul>
+  <li>Stuckleisten vorne, unten und innen vorstreichen. Schnittkanten und die Oberseite über dem Hochschrank frei lassen (Kleber). Schlussanstrich nach dem Spachteln im Haus.</li></ul>
   </div>
 
   <div class="page">
@@ -151,36 +155,45 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <div class="page">
   <h2>Strom · Schaltplan (vom Raum aus gesehen, nicht maßstäblich)</h2>${d.wire}
   <h3>Lage von Trafo und Dose (Draufsicht, maßstäblich)</h3>${d.psu}
-  <div class="cols"><div><h3>Kaufen</h3>${chk(['<b>10 m Zwillingslitze 2 × 1,5 mm², rot/schwarz</b> (gebraucht ca. '+f1(d.el.len/100)+' m plus Reserve)','<b>12 Klemmen WAGO 221-413</b> (3 Leiter, mit Hebel)','<b>1 Verbindungsdose</b> Aufputz mit Zugentlastung, höchstens 9 × 8 × 4,5 cm','20 Kabelschellen oder Klebesockel, klein','4 Schrauben 4 × 16 mm für den Trafo'])}
-  <h3>Schon da</h3><ul><li>Trafo PWM-200-24, 3 × 5 m LED-Streifen</li><li>3 Verbinder Slim: nicht nötig, als Reserve mitnehmen</li></ul></div>
+  <div class="cols"><div><h3>Dimmen</h3><ul><li>Die 3 Taster bleiben (Aufdruck „2020“ auf dem Foto): kurz drücken = an/aus, halten = dimmen.</li><li>Der alte Dimmer kommt raus. <b>Elektriker klären: Wo sitzt er, Verteiler oder andere Dose?</b></li><li>Der Shelly i4 braucht L und N in der Tasterdose und genug Tiefe.</li><li>Liegt doch eine freie Ader zum Flur-Auslass, entfällt der i4: Taster direkt an S1 des Shelly.</li></ul></div>
   <div><h3>Verbinden</h3><ol><li><b>K1</b> am Trafo: Trafo + Leitung + S1-LED</li><li><b>K2</b> in der Ecke: Leitung ankommend + weiter + S2-LED</li><li><b>K3</b> am Stoß, ${f1(d.el.k3)} cm hinter dem Pfosten: Leitung + S3-LED1 + S3-LED2</li>
   <li>Je Punkt eine Klemme nur Rot (+) und eine nur Schwarz (−).</li><li>Leitung zwischen Schiene und LED-Profil verlegen, am Pfosten vorne unter dem Fuß der Leiste vorbei.</li></ol>
   <small>Last ${f1(d.el.W)} W = ${f1(d.el.amp)} A, Trafo zu ${f1(d.el.W/199.2*100)} % ausgelastet. Spannungsverlust bis K3 ca. ${f1(d.el.drop/24*100)} %.</small></div></div>
   </div>
 
   <div class="page">
+  <h2>Einkaufsliste</h2>
+  <h3>Kabel und Strom</h3>${buy([['Zwillingslitze 2 × 1,5 mm², rot/schwarz','10 m','24 V vom Trafo zu K1, K2, K3 (gebraucht ca. '+f1(d.el.len/100)+' m)'],['Schlauchleitung 3 × 1,5 mm²','1 m','vom Auslass in die Dose, falls die Adern zu kurz sind'],['Aderleitung 1,5 mm², braun und blau','je 0,5 m','Brücken in der Dose zum Shelly'],
+   ['Klemmen WAGO 221-413 (3 Leiter)','12 Stück','6 für K1 bis K3, 2 in der Dose, Rest Reserve'],['Aderendhülsen 1,5 mm²','20 Stück','Litze in Schraubklemmen'],['Verbindungsdose Aufputz, mit Zugentlastung','1 Stück','höchstens 12 × 8 × 5 cm, Shelly liegt darin'],['Kabelschellen oder Klebesockel, klein','20 Stück','Litze an der Trägerplatte'],['Schrauben 4 × 16 mm','4 Stück','Trafo an der Trägerplatte'],
+   ['Shelly i4 Gen3 (230 V)','1 Stück','<b>erst kaufen, wenn der Elektriker den Weg bestätigt</b>']])}
+  <h3>Befestigung, Leiste, Farbe</h3>${buy([['Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm',nBet+' Stück',d.holes+' Trägerplatte + '+d.foot+' Leiste + Reserve'],['Betonbohrer SDS-plus, ≥ 160 mm lang','2 Stück','Ø laut Schraubenpackung'],['Bitverlängerung, mind. 15 cm','1 Stück','sonst stößt der Schrauber an die Leiste'],['Unterlegscheiben, höchstens Ø 18 mm',Math.ceil(d.foot*1.2)+' Stück','nur bei einer Leiste aus Schaum'],
+   ['Senkkopf 3,5 × 16 mm',Math.ceil(nRail*1.2)+' Stück','Vorhangschiene'],['Schrauben 3 × 12 mm',nClip+5+' Stück','LED-Klammern'],['Stuckleiste 2 m, gleiches Profil','1 Stück','empfohlen als Reserve'],['Montagekleber, lösemittelfrei','1 Kartusche','Leiste über dem Hochschrank, Stöße'],['Acryl weiß, überstreichbar','1 Kartusche','Fuge zur Decke'],['Feinspachtel, Wandfarbe weiß','je 1','Stöße, Anstrich']])}
+  <h3>Schon da</h3><ul><li>Trafo PWM-200-24, Shelly Dimmer 0/1-10V PM Gen3, 3 × 5 m LED-Streifen, 6 LED-Profile, 20 Klammern, Eck- und Längsverbinder</li><li>6 Stuckleisten à 2 m, Bretter à 5 m (${rawT.length} nötig), Vorhangschienen, ${d.O.gliders} Schleuderwagen</li></ul>
+  </div>
+
+  <div class="page">
   <h2>Packliste: einmal aus der Garage ins Haus</h2>
   <div class="cols"><div>
-  <h3>Teile</h3>${chk([`${plates.length} Trägerplatten: ${plates.map(p=>p.lab).join(', ')}`,`${stuck.length} Stuckleisten: ${stuck.map(p=>p.lab).join(', ')}`,'Reststücke Stuckleiste (Ersatz, Zulagen)',
-   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen: '+d.el.strips.map(x=>x.id).join(', '),'<b>Strom:</b> Trafo, 10 m Litze, 12 WAGO-Klemmen, Dose, Kabelschellen, 4 Schrauben 4 × 16 mm','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
-  <h3>Schrauben, Kleber, Farbe</h3>${chk([`${Math.ceil(d.holes*1.2)} Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm (${d.holes} nötig)`,`${Math.ceil(nRail*1.2)} Senkkopf 3,5 × 16 mm für die Schiene (${nRail} nötig)`,`Reserve 3 × 12 mm (${nClip} Klammern sind gesetzt)`,
-   '4 Kartuschen Montagekleber: lösemittelfrei, für Styropor/Hartschaum geeignet, hohe Anfangshaftung','1 Kartusche Acryl weiß, überstreichbar','Feinspachtel, Wandfarbe weiß, Tiefgrund falls die Decke kreidet','Abdeckfolie, Malerkrepp, Müllbeutel'])}
+  <h3>Teile</h3>${chk([`${plates.length} Trägerplatten: ${plates.map(p=>p.lab).join(', ')}`,`${stuck.length} Stuckleisten: ${stuck.map(p=>p.lab).join(', ')}`,'Reserveleiste, falls gekauft',
+   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen: '+d.el.strips.map(x=>x.id).join(', '),'<b>Strom:</b> Trafo, Shelly, alles aus „Kabel und Strom“ der Einkaufsliste','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
+  <h3>Schrauben, Kleber, Farbe</h3>${chk([`${nBet} Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm (${d.holes+d.foot} nötig), Scheiben bei Schaum`,`${Math.ceil(nRail*1.2)} Senkkopf 3,5 × 16 mm für die Schiene (${nRail} nötig)`,`Reserve 3 × 12 mm (${nClip} Klammern sind gesetzt)`,
+   '1 Kartusche Montagekleber, lösemittelfrei','1 Kartusche Acryl weiß, überstreichbar','Feinspachtel, Wandfarbe weiß, Tiefgrund falls die Decke kreidet','Abdeckfolie, Malerkrepp, Müllbeutel'])}
   </div><div>
-  <h3>Werkzeug</h3>${chk(['Bohrhammer SDS-plus, Ersatzakku','2 Betonbohrer (Ø laut Schraubenpackung), ≥ 160 mm lang','Tiefenanschlag','Ortungsgerät (Leitungen, Bewehrung)','Akkuschrauber, Bitverlängerung, Bits','Holzbohrer Ø 7 mm + Senker (Ersatzloch)',
-   'Staubsauger mit Fugendüse','2 Leitern','2–4 Deckenstützen oder Latten, dünne Holzkeile','Kreuzlinienlaser oder Schlagschnur','Zollstock, Bleistift','Feinsäge + Gehrungslade, Cutter','Metallsäge + Feile, Schere (LED), Abisolierzange, Spannungsprüfer','Kartuschenpistole, Spachtel, Schleifpapier 180','Pinsel, kleine Rolle, feuchter Schwamm','Schutzbrille, Gehörschutz, Staubmaske',`Zweite Person (Teile bis ${f1(longest)} cm)`])}
+  <h3>Werkzeug</h3>${chk(['Bohrhammer SDS-plus, Ersatzakku','2 Betonbohrer (Ø laut Schraubenpackung), ≥ 160 mm lang','Tiefenanschlag','Ortungsgerät (Leitungen, Bewehrung)','Akkuschrauber, Bits, Bitverlängerung mind. 15 cm','Holzbohrer Ø 7 mm + Senker (Ersatzloch)',
+   'Staubsauger mit Fugendüse','2 Leitern','2 Deckenstützen oder Latten, dünne Holzkeile','Kreuzlinienlaser oder Schlagschnur','Zollstock, Bleistift','Feinsäge + Gehrungslade, Cutter','Metallsäge + Feile, Schere (LED), Abisolierzange, Spannungsprüfer','Kartuschenpistole, Spachtel, Schleifpapier 180','Pinsel, kleine Rolle, feuchter Schwamm','Schutzbrille, Gehörschutz, Staubmaske',`Zweite Person (Teile bis ${f1(longest)} cm)`])}
   </div></div>
   <h2>Montage im Haus</h2><ol>
   <li>Boden abdecken. Decke staubfrei machen. Linie anzeichnen: <b>${f1(d.pe)} cm ab Wand</b> = Vorderkante Platte = Hinterkante Fuß.</li>
   <li>Schraubenlinie (${f1(d.an)} cm ab Wand) orten. Treffer unter einem Loch: 3 cm daneben neu durch die Platte bohren.</li>
   <li><b>Platten:</b> S2-T1 in die Ecke, dann S1-T1 stumpf daran, dann S3 ab dem Pfosten. Stützen, durch die Platte 50 mm tief in den Beton bohren, aussaugen, schrauben.</li>
+  <li><b>Löcher der Leiste jetzt bohren</b> (vor den LEDs, wegen Staub): Stücke der Reihe nach anhalten, Ecke zuerst, durch den Fuß anzeichnen, abnehmen, orten, 50 mm tief bohren, aussaugen.</li>
   <li><b>Schiene</b> an die Bleistiftlinie schrauben, vorher Gleiter aufschieben.</li>
-  <li><b>LED-Profile</b> einklicken, Streifen einkleben. Trafo und Dose anschrauben, 24-V-Leitung verlegen, K1 bis K3 klemmen.</li>
-  <li><b>Sicherung aus, Spannungsfreiheit prüfen.</b> 230 V schließt eine Elektrofachkraft in der Dose an. Alles testen, <b>bevor</b> die Leiste klebt.</li>
-  <li><b>Leiste trocken probehalten:</b> F-B1 und S1-B1 zusammen in der Ecke, dann die übrigen Stücke.</li>
-  <li><b>Kleben:</b> zwei Raupen auf den Fuß oben, eine an die Plattenkante, Stoßflächen ebenfalls. Reihenfolge F-B1, S1-B1, F-B2, F-B3, S1-B2. F-B3 über dem Hochschrank von vorn einschieben und mit Keilen hochdrücken. Mit Latten und Krepp halten, bis der Kleber trägt.</li>
+  <li><b>LED-Profile</b> einklicken, Streifen einkleben. Trafo und Dose mit Shelly anschrauben, 24-V-Leitung verlegen, K1 bis K3 klemmen.</li>
+  <li><b>Sicherung aus, Spannungsfreiheit prüfen.</b> 230 V schließt eine Elektrofachkraft in der Dose an. Alles testen, auch das Dimmen, <b>bevor</b> die Leiste drankommt.</li>
+  <li><b>Leiste schrauben:</b> ${ord}. Stöße mit etwas Kleber. ${lastB} über dem Hochschrank oben mit Kleber versehen, mit Keilen hochdrücken. Schrauben nur handfest.</li>
   <li>Stöße und Gehrungen spachteln, schleifen, Fuge zur Decke mit Acryl, Schlussanstrich.</li>
   <li>Vorhänge einhängen.</li></ol>
-  <p><small>Annahmen: Leiste aus Hartschaum (Schnittkante auf dem Foto); Stofffaktor 2; Hochschrank 59 cm tief.</small></p>
+  <p><small>Annahmen: Schrauben im Fuß höchstens 90 cm auseinander; Stofffaktor 2; Hochschrank 59 cm tief.</small></p>
   </div></body></html>`;
   await pg.setContent(html,{waitUntil:'load'});
   await pg.pdf({path:OUT,format:'A4',printBackground:true,margin:{top:'12mm',bottom:'14mm',left:'12mm',right:'12mm'},
