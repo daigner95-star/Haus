@@ -1428,28 +1428,31 @@ const HS=(function(){
 })();
 
 /* ================= EG Projekt 8: Stuckleiste mit LED und Vorhang =================
-   L-förmige Leiste an der Decke entlang der Fensterwand und der Akzentwand (Wand zum Schlafzimmer).
-   Der waagrechte Schenkel ist breit und dient als Trägerplatte: Vorhangschiene (Interdeco PRIMAX) und
-   LED-Profil (meine-LEDs, Aufputz Flach, Serie M) werden an die Trägerplatte geschraubt, nur sie geht in die Betondecke.
-   Pfosten und Deckenbalken an der Fensterwand (aus Projekt 1) teilen die Fensterwand in zwei Abschnitte.
+   Fertiges L-Profil (Stuckleiste) an der Decke entlang der Fensterwand und der Akzentwand (Wand zum Schlafzimmer).
+   Trägerplatte (Holz, in der Betondecke verschraubt) trägt Vorhangschiene (Interdeco PRIMAX) und LED-Profil (meine-LEDs,
+   Aufputz Flach, Serie M). Die Stuckleiste wird mit ihrem Fuß direkt davor an die Decke geklebt und läuft vor dem Pfosten durch;
+   nur die Platte endet am Pfosten. Kommt später der Deckenbalken (Projekt 1), wird die Leiste dort ausgesägt.
    Maße in cm, ab Wandoberfläche. */
 const ST=(function(){
-  const S={boardH:15, depth:17.5, railAx:7, led:13.5, wallEnd:348.7, postA:242.6, postK:606, anchor:50, clip:70, maxLen:300, maxLenT:500, cornerA:3};
+  const S={boardH:15, carW:19.5, foot:5, railAx:7, led:18, wallEnd:348.7, postA:242.6, postK:606, wallF:859.9, anchor:50, clip:70, maxLen:300, maxLenT:500, cornerA:3};
   const st={open:true, led:true, xray:false, drill:false};
-  const BT=1.5, CT=1.5, GAP=1;                 // Brett 1,5 cm (gemessen), Trägerplatte 15 mm (gesetzt), Luft zur Wand
+  const CT=2, GAP=1;                           // Trägerplatte 2 cm (gemessen), Luft zur Wand
+  const PR={leg:0.95, footT:1.7, lipD:1.95, lipA:12.8, lipB:14.1};   // Profil der Leiste nach Foto: Schenkel, Fußstärke, Nase hinten (Tiefe, Höhe ab Decke)
   const RAIL={w:1.4, h:0.9, step:19};           // PRIMAX 14 × 9 mm, Löcher ca. alle 19 cm
   const ORDER={S2:240, S3:540, S3parts:3, gliders:80, prof:6, profLen:200, rolls:3, rollLen:500, clips:20, verb:3, psu:200};
   const sliderDefs=[
-    {k:'boardH', label:'Höhe Stuckbrett (ab Decke)', min:10, max:25, step:0.5, hint:'15 cm (gemessen).'},
-    {k:'depth', label:'Tiefe ab Wand (Außenseite Brett)', min:16, max:30, step:0.5, hint:'17,5 cm: 1 cm Luft + Trägerplatte aus demselben 15-cm-Brett + Brett 1,5 cm.'},
+    {k:'boardH', label:'Höhe Stuckleiste (ab Decke)', min:10, max:25, step:0.5, hint:'15 cm (gemessen).'},
+    {k:'carW', label:'Trägerplatte: Breite', min:12, max:25, step:0.5, hint:'19,5 cm (gemessen).'},
+    {k:'foot', label:'Stuckleiste: Tiefe des Fußes', min:3, max:7, step:0.1, hint:'5 cm (dein Maß). Fuß liegt vor der Platte an der Decke.'},
     {k:'railAx', label:'Vorhangschiene: Achse ab Wand', min:4, max:12, step:0.5, hint:'Griffe stehen nicht vor. 7 cm lässt Platz für Fensterbank und Falten.'},
-    {k:'led', label:'LED-Profil: Kante zur Wand', min:8, max:26, step:0.5, hint:'Direkt hinter dem Brett (Profil 2 cm breit).'},
+    {k:'led', label:'LED-Profil: Kante zur Wand', min:9, max:22, step:0.5, hint:'18 cm: vor dem Pfosten (14 cm, verkleidet 16 cm) und 5,5 cm hinter der Leiste.'},
     {k:'wallEnd', label:'Akzentwand: Länge bis Wandende am Flur', min:330, max:390, step:0.1, hint:'Gemessen: 348,7 cm.'},
-    {k:'postA', label:'Fensterwand: Akzentwand bis Pfosten (roh)', min:230, max:255, step:0.1, hint:'Gemessen: 242,6 cm, Pfosten noch ohne Verkleidung.'},
-    {k:'postK', label:'Fensterwand: Pfosten (roh) bis Außenwand Küche', min:590, max:620, step:0.1, hint:'Gemessen: 606 cm. Die Leiste läuft über den Hochschrank. Fensterwand gesamt 859,9 cm, also Pfosten 11,3 cm.'},
+    {k:'postA', label:'Fensterwand: Akzentwand bis Pfosten (roh)', min:230, max:255, step:0.1, hint:'Gemessen: 242,6 cm, Pfosten noch ohne Verkleidung. Platte und Schiene enden hier.'},
+    {k:'postK', label:'Fensterwand: Pfosten (roh) bis Außenwand Küche', min:590, max:620, step:0.1, hint:'Gemessen: 606 cm. Die Leiste läuft über den Hochschrank. Zusammen mit der Fensterwand ergibt das 11,3 cm Pfosten.'},
+    {k:'wallF', label:'Fensterwand: ganze Länge', min:845, max:875, step:0.1, hint:'Gemessen: 859,9 cm. Leiste und LED laufen hier durch.'},
     {k:'anchor', label:'Abstand der Betonschrauben', min:30, max:80, step:1, hint:'Gesetzt 50 cm, 5 cm vom Plattenende.'},
-    {k:'clip', label:'Abstand der LED-Klammern (höchstens)', min:40, max:90, step:1, hint:'20 Klammern bestellt: mit 70 cm reichen sie genau.'},
-    {k:'maxLen', label:'Stuckbretter: Länge höchstens', min:250, max:400, step:1, hint:'3 m (deine Bretter).'},
+    {k:'clip', label:'Abstand der LED-Klammern (höchstens)', min:40, max:90, step:1, hint:'20 Klammern bestellt.'},
+    {k:'maxLen', label:'Stuckleisten: Länge höchstens', min:250, max:400, step:1, hint:'3 m (deine Leisten).'},
     {k:'maxLenT', label:'Bretter für die Trägerplatte: Länge höchstens', min:300, max:600, step:1, hint:'5 m (deine Bretter).'},
     {k:'cornerA', label:'Schenkel Eckverbinder LED', min:1, max:10, step:0.5, hint:'Geschätzt. Bitte am Teil messen.'}
   ];
@@ -1458,34 +1461,32 @@ const ST=(function(){
     alu:lam(0xc9ccd0), ledOn:new THREE.MeshBasicMaterial({color:0xffd08a}), ledOff:lam(0xf1efe6), joint:lam(0x6b5a48),
     curtain:lam(0x6b7440), drill:new THREE.MeshBasicMaterial({color:0xd0342c}),
     glow:new THREE.MeshBasicMaterial({color:0xffc870,transparent:true,opacity:0.16,depthWrite:false,side:THREE.DoubleSide})};
-  /* Geometrie in Hauskoordinaten; Abschnitte: S1 Akzentwand (entlang y), S2 Ecke bis Pfosten, S3 Pfosten bis Außenwand, über dem Hochschrank (entlang x).
-     Gemessen am rohen Pfosten; die Leiste stößt stumpf an, die Verkleidung wird später an die Leiste angepasst. */
+  /* Geometrie in Hauskoordinaten. Trägerplatte: S1 Akzentwand (entlang y), S2 Ecke bis Pfosten, S3 Pfosten bis Hochschrank (entlang x).
+     Stuckleiste und LED: S1 und F (ganze Fensterwand, durchgehend vor dem Pfosten, Leiste bis zur Außenwand über dem Hochschrank). */
   const FIT=0.3, FREE=10;                      // Luft an jedem stumpfen Ende; Abstand der letzten Betonschraube zur Schrankfront
   function geo(){
-    const acc=EG.acc, gw=EG.gw, xa=acc+S.postA/100, xe=KU.gable, xb=xe-S.postK/100, xc=xe-KU.tallD;
-    const D=S.depth, led=Math.max(S.railAx+RAIL.w/2+1, Math.min(S.led, D-BT-2));
+    const acc=EG.acc, gw=EG.gw, xa=acc+S.postA/100, xe=acc+S.wallF/100, xb=xe-S.postK/100, xc=xe-KU.tallD;   // gemessene Länge gilt (Modellwand ist 2,7 cm länger)
+    const pe=GAP+S.carW, D=pe+S.foot, led=Math.max(S.railAx+RAIL.w/2+1, Math.min(S.led, pe-2.2));
     const segs=[
       {id:'S1', name:'Akzentwand', ax:'y', s0:gw*100, s1:gw*100+S.wallEnd},
       {id:'S2', name:'Fensterwand: Ecke bis Pfosten', ax:'x', s0:acc*100, s1:xa*100},
       {id:'S3', name:'Fensterwand: Pfosten bis Außenwand', ax:'x', s0:xb*100, s1:xe*100, tall:xc*100}];
-    const e=led+1, a=S.cornerA, an=(S.railAx+RAIL.w/2+led)/2;
-    segs.forEach(g=>{
-      g.L=g.s1-g.s0;
-      if(g.id==='S3'){g.b0=g.s0+FIT;g.c0=g.s0+FIT;g.l0=g.s0+0.5;}
-      else{g.b0=g.s0+D-BT;g.c0=g.id==='S2'?g.s0+GAP:g.s0+D-BT;g.l0=g.s0+e+a;}
-      if(g.id==='S1'){g.b1=g.s1;g.c1=g.s1-BT;g.l1=g.s1-BT-0.5;}       // Platte endet vor dem Abschlussstück
-      else{g.b1=g.s1-FIT;g.c1=g.s1-FIT;g.l1=g.id==='S3'?g.tall-1:g.s1-0.5;}
-      g.drillMax=g.id==='S3'?g.tall-FREE:1e9;                          // über dem Hochschrank kann man nicht bohren
-      if(g.id!=='S1'){const w=ORDER[g.id];g.r0=g.id==='S2'?g.s0+Math.max(0.5,(g.L-w)/2):g.s0+1;g.r1=g.r0+Math.min(w,(g.tall||g.s1)-g.s0-1.5);g.rail=w;}
-      g.rj=[];if(g.id==='S3'){const p=ORDER.S3/ORDER.S3parts;for(let i=1;i<ORDER.S3parts;i++)g.rj.push(g.r0+i*p);}
-    });
-    return {acc,gw,xa,xb,xc,xe,D,led,e,a,an,segs,z:Z_EGC*100};
+    const [s1,s2,s3]=segs, e=led+1, a=S.cornerA, an=(S.railAx+RAIL.w/2+led)/2;
+    segs.forEach(g=>{g.L=g.s1-g.s0;g.drillMax=1e9;g.rj=[];});
+    s1.c0=s1.s0+pe; s1.c1=s1.s1-S.foot;                                // Platte endet hinter dem Rückläufer am Flur
+    s2.c0=s2.s0+GAP; s2.c1=s2.s1-FIT;
+    s3.c0=s3.s0+FIT; s3.c1=s3.tall-1; s3.drillMax=s3.tall-FREE;        // vor dem Hochschrank Schluss
+    [s2,s3].forEach(g=>{const w=ORDER[g.id];g.r0=g===s2?g.s0+Math.max(0.5,(g.L-w)/2):g.s0+1;g.r1=g.r0+Math.min(w,(g.tall||g.s1)-g.s0-1.5);g.rail=w;});
+    for(let i=1;i<ORDER.S3parts;i++)s3.rj.push(s3.r0+i*ORDER.S3/ORDER.S3parts);
+    // Leiste: b0 = Hinterkante Fuß in der Ecke (Gehrung), vorne beginnt sie um die Fußtiefe später
+    const lines=[
+      {id:'S1', name:'Akzentwand', ax:'y', s0:s1.s0, s1:s1.s1, b0:s1.s0+pe, b1:s1.s1, l0:s1.s0+e+a, l1:s1.s1-S.foot-0.5},
+      {id:'F', name:'Fensterwand, ganze Länge', ax:'x', s0:s2.s0, s1:s3.s1, tall:s3.tall, b0:s2.s0+pe, b1:s3.s1-FIT, l0:s2.s0+e+a, l1:s3.tall-1, post:[s2.s1,s3.s0]}];
+    return {acc,gw,xa,xb,xc,xe,pe,D,led,e,a,an,segs,lines,z:Z_EGC*100};
   }
-  /* Stöße: Stuckbretter aus maxLen (3 m), Trägerplatten aus maxLenT (5 m), so gewählt, dass möglichst wenige Rohbretter nötig sind.
-     Schräger Stoß 45°: Lage und Länge gelten auf der Rückseite (Wandseite); ein Brett mit Stoß am Anfang braucht vorn 1,5 cm mehr.
-     Bedingungen: Rohbrett minus 1,5 cm (Begradigen, Sägeschnitt), Brettstücke ≥ 80 cm, Plattenstücke ≥ 40 cm,
-     Plattenstoß ≥ 30 cm von Schienenverbindern und Brettstößen. Ein Brett, das über den Plattenstoß läuft, gehört zur späteren Platte:
-     So lässt sich das letzte Teil über dem Hochschrank von vorn einschieben. Danach: möglichst gleich lange Stücke. */
+  /* Stöße: Stuckleisten aus maxLen (3 m), Trägerplatten aus maxLenT (5 m), so gewählt, dass möglichst wenige Stangen nötig sind.
+     Leisten stoßen stumpf (90°), in der Ecke auf Gehrung. Bedingungen: Stange minus 1,5 cm (Begradigen, Sägeschnitt), Leisten ≥ 80 cm
+     und kein Stoß näher als 30 cm am Pfosten (dort kommt später der Balken), Platten ≥ 40 cm und Stoß ≥ 30 cm von Schienenverbindern. */
   const TRIM=1, KERF=0.3;
   function packCount(L,max){const M=max-TRIM;const bins=[];[...L].sort((a,b)=>b-a).forEach(x=>{const i=bins.findIndex(r=>r>=x+KERF);
     if(i>=0)bins[i]-=x+KERF;else bins.push(M-x-KERF);});return bins.length;}
@@ -1503,22 +1504,21 @@ const ST=(function(){
   function bestJoints(q){
     const key=JSON.stringify(S);if(jCache.key===key)return jCache.val;
     const Mb=S.maxLen-TRIM-0.5, Mc=S.maxLenT-TRIM-0.5, num=(L,M)=>Math.ceil(L/M-1e-9);
-    const cn=q.segs.map(g=>num(g.c1-g.c0,Mc));
-    const opts=q.segs.map((g,gi)=>{
-      const nb=num(g.b1-g.b0,Mb)>1?num(g.b1-g.b0+BT*(num(g.b1-g.b0,Mb)-1),Mb):1;
-      const other=[];q.segs.forEach((h,i)=>{if(i!==gi)other.push(...lensOf(h.c0,h.c1,eqSplit(h.c0,h.c1,cn[i]),0));});
-      const cs=splits(g.c0,g.c1,cn[gi],Mc,40,0,2).filter(c=>c.every(x=>g.rj.every(r=>Math.abs(x-r)>=30)&&x<=g.drillMax-90))
-        .map(c=>({c,n:packCount([...other,...lensOf(g.c0,g.c1,c,0)],S.maxLenT-3),u:uneven(g.c0,g.c1,c)})).sort((x,y)=>x.n-y.n||x.u-y.u);
-      return splits(g.b0,g.b1,nb,Mb,80,BT,nb===3?6:4).map(bj=>{
-        const c=cs.find(o=>o.c.every(x=>bj.every(y=>Math.abs(x-y)>=30)&&x-Math.max(g.b0,...bj.filter(y=>y<x))<=70));   // Überstand am Plattenstoß höchstens 70 cm
-        return {bj,cj:c?c.c:eqSplit(g.c0,g.c1,cn[gi]),v:uneven(g.b0,g.b1,bj)+(c?c.n*1e5+c.u*0.2:1e7),l:lensOf(g.b0,g.b1,bj,BT)};});
-    });
-    let best=null;const sel=[];
-    const rec=(k,acc,v)=>{if(k===opts.length){const n=packCount([S.boardH,...acc],S.maxLen-3),sc=n*1e5+v;
-        if(!best||sc<best.sc){best={sc,n,sel:{}};q.segs.forEach((g,i)=>best.sel[g.id]=sel[i]);}return;}
-      opts[k].forEach(o=>{sel[k]=o;rec(k+1,acc.concat(o.l),v+o.v);});};
-    rec(0,[],0);
-    const cl=[];q.segs.forEach(g=>cl.push(...lensOf(g.c0,g.c1,best.sel[g.id].cj,0)));best.nT=packCount(cl,S.maxLenT-3);   // 3 cm Reserve je Rohbrett
+    const best={sel:{}};
+    // Trägerplatten: nacheinander, die übrigen vorläufig gleich geteilt
+    const cn=q.segs.map(g=>num(g.c1-g.c0,Mc)), cj=q.segs.map((g,i)=>eqSplit(g.c0,g.c1,cn[i]));
+    const allC=()=>[].concat(...q.segs.map((g,i)=>lensOf(g.c0,g.c1,cj[i],0)));
+    q.segs.forEach((g,i)=>{if(cn[i]<2)return;let b=null;
+      splits(g.c0,g.c1,cn[i],Mc,40,0,2).forEach(c=>{if(!c.every(x=>g.rj.every(r=>Math.abs(x-r)>=30)&&x<=g.drillMax-60))return;
+        cj[i]=c;const sc=packCount(allC(),S.maxLenT-3)*1e5+uneven(g.c0,g.c1,c);if(!b||sc<b.sc)b={sc,c};});
+      cj[i]=b?b.c:eqSplit(g.c0,g.c1,cn[i]);});
+    q.segs.forEach((g,i)=>best.sel[g.id]=cj[i]);best.nT=packCount(allC(),S.maxLenT-3);   // 3 cm Reserve je Rohbrett
+    // Stuckleisten
+    const opts=q.lines.map(g=>{const n=num(g.b1-g.b0,Mb);let l=splits(g.b0,g.b1,n,Mb,80,0,n===3?6:4);
+      if(g.post){const f=l.filter(j=>j.every(x=>x<g.post[0]-30||x>g.post[1]+30));if(f.length)l=f;}
+      return l.map(j=>({j,v:uneven(g.b0,g.b1,j),l:lensOf(g.b0,g.b1,j,0)}));});
+    let bb=null;opts[0].forEach(o=>opts[1].forEach(w=>{const n=packCount([q.D-FIT,...o.l,...w.l],S.maxLen-3),sc=n*1e5+o.v+w.v;if(!bb||sc<bb.sc)bb={sc,n,o,w};}));
+    best.n=bb.n;best.line={S1:bb.o.j,F:bb.w.j};
     jCache={key,val:best};return best;
   }
   function stepRange(a,b,st){const r=[];if(a>b)return r;for(let v=a;v<=b+1e-9;v+=st)r.push(Math.round(v*10)/10);if(r[r.length-1]<b-0.05)r.push(Math.round(b*10)/10);
@@ -1526,18 +1526,24 @@ const ST=(function(){
   const pieces=(a,b,j)=>{const p=[a,...j,b];const r=[];for(let i=0;i<p.length-1;i++)r.push([p[i],p[i+1]]);return r;};
   function anchorsOf(a,b,max){if(max!==undefined&&b-5>max)b=max+5;const L=b-a,n=Math.max(2,Math.ceil((L-10)/S.anchor-1e-9)+1),r=[];for(let i=0;i<n;i++)r.push(a+5+i*(L-10)/(n-1));return r;}
   const clipsOf=L=>Math.max(2,Math.ceil((L-10)/S.clip-1e-9)+1);
+  // Klammern je Abschnitt der Trägerplatte (vor dem Pfosten ist keine Platte), nicht direkt auf einem Plattenstoß
+  function clipPos(g,l){const a=Math.max(l.l0,g.c0)+5,b=Math.min(l.l1,g.c1)-5,n=clipsOf(b-a+10),r=[];
+    for(let i=0;i<n;i++){let v=a+i*(b-a)/(n-1);g.cj.forEach(x=>{if(Math.abs(v-x)<3)v=x+(v<x?-3:3);});r.push(v);}return r;}
   const railScrews=L=>Math.ceil(L/(2*RAIL.step))+1;
   /* Bauplan: Stücke, Bohrungen, LED, Schiene */
   function plan(){
     const q=geo(), out={q,boards:[],carriers:[],anchors:[],led:[],rails:[]};
     const bj=bestJoints(q);out.rawBoards=bj.n;out.rawCarriers=bj.nT;
-    q.segs.forEach(g=>{
-      const j=bj.sel[g.id];g.j=j;
-      pieces(g.b0,g.b1,j.bj).forEach((p,i,arr)=>out.boards.push({seg:g,a:p[0],b:p[1],miter:g.id!=='S3'&&i===0,joint:[i>0,i<arr.length-1]}));
-      pieces(g.c0,g.c1,j.cj).forEach(p=>{out.carriers.push({seg:g,a:p[0],b:p[1]});anchorsOf(p[0],p[1],g.drillMax).forEach(s=>out.anchors.push({seg:g,s}));});
-      out.led.push({seg:g,a:g.l0,b:g.l1,L:g.l1-g.l0});
+    q.segs.forEach(g=>{g.cj=bj.sel[g.id];
+      pieces(g.c0,g.c1,g.cj).forEach(p=>{out.carriers.push({seg:g,a:p[0],b:p[1]});anchorsOf(p[0],p[1],g.drillMax).forEach(s=>out.anchors.push({seg:g,s}));});
       if(g.r0!==undefined)out.rails.push({seg:g,a:g.r0,b:g.r1,L:g.r1-g.r0});
     });
+    q.lines.forEach(g=>{g.bj=bj.line[g.id];
+      pieces(g.b0,g.b1,g.bj).forEach((p,i,arr)=>out.boards.push({seg:g,a:p[0],b:p[1],miter:i===0,joint:[i>0,i<arr.length-1]}));
+      out.led.push({seg:g,a:g.l0,b:g.l1,L:g.l1-g.l0});
+    });
+    out.clips=[];q.segs.forEach(g=>clipPos(g,q.lines[g.id==='S1'?0:1]).forEach(s=>out.clips.push({seg:g,s})));
+    out.ret=q.D-FIT;                                                   // Rückläufer am Flur: von der Wand bis Vorderkante Leiste
     // Vorhang: je Öffnung zwei Teile, die sich in der Mitte treffen (Skizze); offen neben der Öffnung zusammengeschoben
     const ww=WZ.ww()*100, pw=q.acc*100+240, w1=[pw-ww,pw], w2=[pw+20,pw+20+ww], dr=[KU.door[0]*100,KU.door[1]*100];
     const r2=out.rails[0], r3=out.rails[1], mid=a=>(a[0]+a[1])/2, wm=(w2[1]+dr[0])/2;
@@ -1565,16 +1571,19 @@ const ST=(function(){
     const R=(sg,s0,s1,o0,o1,z0,z1,m,edge)=>{const a=s0/100,b=s1/100;
       if(sg.ax==='x')return ebox(g,a,q.gw+o0/100,b,q.gw+o1/100,z0,z1,m,edge);return ebox(g,q.acc+o0/100,a,q.acc+o1/100,b,z0,z1,m,edge);};
     const bm=st.xray?mat.boardX:mat.board;
-    p.boards.forEach(b=>{R(b.seg,b.a,b.b,q.D-BT,q.D,z-bh,z,bm,!st.xray);
-      if(b.joint[1])R(b.seg,b.b-0.15,b.b+0.15,q.D-0.05,q.D+0.02,z-bh,z,mat.joint,false);});
-    // Abschlussstück am Flur (Akzentwand)
-    const s1=q.segs[0];R(s1,s1.s1-BT,s1.s1,GAP,q.D-BT,z-bh,z,bm,!st.xray);
-    p.carriers.forEach(c=>R(c.seg,c.a,c.b,GAP,q.D-BT,z-CT/100,z,mat.carrier));
+    // Leiste als L-Profil: Schenkel vorne, Fuß an der Decke, Nase hinten
+    const L=(sg,a,b,first)=>{const v=first?S.foot-PR.leg:0;
+      R(sg,a+v,b,q.D-PR.leg,q.D,z-bh,z,bm,!st.xray);R(sg,a,b,q.pe,q.D-PR.leg,z-PR.footT/100,z,bm,false);
+      R(sg,a+v,b,q.D-PR.lipD,q.D-PR.leg,z-Math.min(PR.lipB,S.boardH)/100,z-Math.min(PR.lipA,S.boardH-1)/100,bm,false);};
+    p.boards.forEach(b=>{L(b.seg,b.a,b.b,b.miter);if(b.joint[1])R(b.seg,b.b-0.05,b.b+0.05,q.D-0.05,q.D+0.01,z-bh,z,mat.joint,false);});
+    // Rückläufer am Flur (Akzentwand), auf Gehrung um die Wandecke
+    const s1=q.lines[0];R(s1,s1.s1-PR.leg,s1.s1,FIT,q.D-PR.leg,z-bh,z,bm,!st.xray);R(s1,s1.s1-S.foot,s1.s1-PR.leg,FIT,q.pe,z-PR.footT/100,z,bm,false);
+    p.carriers.forEach(c=>R(c.seg,c.a,c.b,GAP,q.pe,z-CT/100,z,mat.carrier));
     // LED-Profil mit Streifen und Eckverbinder
     const lz=z-CT/100, lm=st.led?mat.ledOn:mat.ledOff;
     p.led.forEach(l=>{R(l.seg,l.a,l.b,q.led,q.led+2,lz-0.008,lz,mat.alu,false);R(l.seg,l.a,l.b,q.led+0.6,q.led+1.4,lz-0.0085,lz-0.006,lm,false);
       if(st.led&&l.seg.id!=='S1')glow(g,l.a/100,l.b/100,q,lz);});
-    const s2=q.segs[1];R(s2,s2.s0+q.led,s2.s0+q.e+q.a,q.led,q.led+2,lz-0.008,lz,mat.alu,false);
+    const s2=q.lines[1];R(s2,s2.s0+q.led,s2.s0+q.e+q.a,q.led,q.led+2,lz-0.008,lz,mat.alu,false);
     R(s1,s1.s0+q.led,s1.s0+q.e+q.a,q.led,q.led+2,lz-0.008,lz,mat.alu,false);
     // Vorhangschiene und Vorhang
     const rz=lz-RAIL.h/100;
@@ -1608,13 +1617,14 @@ const ST=(function(){
     const p=plan(), q=p.q, cls=ok=>ok?'ok':'warn';
     const seg=id=>q.segs.find(s=>s.id===id);
     const ledL=p.led.reduce((s,l)=>s+l.L,0), W=ledL/100*11;
-    const clips=p.led.reduce((s,l)=>s+clipsOf(l.L),0);
+    const clips=p.clips.length;
     const rs=p.rails.reduce((s,r)=>s+railScrews(r.L)+2*r.seg.rj.length,0);
     const direct=p.boards.reduce((s,b)=>s+Math.ceil((b.b-b.a)/40)+1,0)+clips+rs;
     const verb=1+p.led.reduce((s,l)=>s+Math.max(0,Math.ceil((l.L-1)/ORDER.rollLen)-1),0);
     const over=q.z-KU.tallH*100, winTop=213.5;
     const toTall=seg('S3').tall-seg('S3').s0, sp2=seg('S2').L-ORDER.S2, sp3=toTall-ORDER.S3;
     const rows=[
+      ['Tiefe der Leiste ab Wand',`${f1(q.D)} cm`],
       ['Akzentwand | Ecke–Pfosten | Pfosten–Außenwand (gemessen)',`${f1(seg('S1').L)} | ${f1(seg('S2').L)} | ${f1(seg('S3').L)} cm`],
       ['Löcher in der Betondecke',`<span class="ok">${p.anchors.length}</span> (direkt montiert ca. ${direct})`],
       ['PRIMAX 240 cm: Platz Ecke–Pfosten',`<span class="${cls(sp2>=1)}">${f1(seg('S2').L)} cm, Spiel ${f1(sp2)} cm</span>`],
@@ -1623,63 +1633,64 @@ const ST=(function(){
       ['LED-Profil nötig | bestellt',`<span class="${cls(p.profUsed<=ORDER.prof)}">${f1(ledL)} cm, ${p.profUsed} von ${ORDER.prof} Stangen</span>`],
       ['LED-Klammern nötig | bestellt',`<span class="${cls(clips<=ORDER.clips)}">${clips} | ${ORDER.clips}</span>`],
       ['LED-Streifen | Rollen à 5 m',`<span class="${cls(p.rollsUsed<=ORDER.rolls)}">${f1(ledL-3)} cm, ${p.rollsUsed} von ${ORDER.rolls}</span>`],
-      ['Verbinder Slim (Ecke, Stoß in S3)',`<span class="${cls(verb<=ORDER.verb)}">${verb} | ${ORDER.verb}</span>`],
+      ['Verbinder Slim (Ecke, Stoß Fensterwand)',`<span class="${cls(verb<=ORDER.verb)}">${verb} | ${ORDER.verb}</span>`],
       ['Leistung LED (11 W/m) | Netzteil',`<span class="${cls(W<=0.8*ORDER.psu)}">${f1(W)} W | ${ORDER.psu} W</span>`],
-      ['Unterkante Brett über Fenster/Schiebetür',`${f1(q.z-S.boardH-winTop)} cm Luft (Oberkante ${f1(winTop)} cm)`],
-      ['Lücke über dem Hochschrank (Schrank '+f1(KU.tallH*100)+' cm, geschätzt)',`<span class="${cls(over>=S.boardH+0.5)}">${f1(over)} cm für ${f1(S.boardH)} cm Brett: messen, Brett dort ggf. niedriger sägen</span>`],
-      ['Rohbretter Stuck à '+f1(S.maxLen)+' cm | Trägerplatte à '+f1(S.maxLenT)+' cm',`${p.rawBoards} | ${p.rawCarriers}`],
+      ['Unterkante Leiste über Fenster/Schiebetür',`${f1(q.z-S.boardH-winTop)} cm Luft (Oberkante ${f1(winTop)} cm)`],
+      ['Lücke über dem Hochschrank (Schrank '+f1(KU.tallH*100)+' cm)',`<span>${f1(over)} cm (gemessen 15 cm oder wenige mm weniger): Leiste dort unten 8 mm kürzen</span>`],
+      ['Stuckleisten à '+f1(S.maxLen)+' cm | Trägerplatte à '+f1(S.maxLenT)+' cm',`${p.rawBoards} | ${p.rawCarriers}`],
       ['Schleuderwagen: Abstand bei 80 Stück',`ca. ${f1((ORDER.S2+ORDER.S3)/ORDER.gliders)} cm`]
     ];
     const el=document.getElementById('stOut');if(el)el.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
     // Zuschnittliste
     const cut=[];
-    q.segs.forEach(g=>{
-      const bs=p.boards.filter(b=>b.seg===g), cs=p.carriers.filter(c=>c.seg===g);
-      bs.forEach((b,i)=>cut.push([`${g.id} Stuckbrett ${i+1}/${bs.length}`,`${f1(b.b-b.a)} cm`,
-        [b.miter?'Ecke Gehrung 45°, Länge auf der Rückseite gemessen':'', b.joint[0]||b.joint[1]?'Stoß schräg 45°, Länge auf der Rückseite gemessen':'', g.id==='S1'&&i===bs.length-1?'Ende am Flur gerade':''].filter(Boolean).join(', ')||'gerade']));
-      cs.forEach((c,i)=>cut.push([`${g.id} Trägerplatte ${i+1}/${cs.length}`,`${f1(c.b-c.a)} × ${f1(q.D-BT-GAP)} cm`,`${anchorsOf(c.a,c.b,g.drillMax).length} Löcher`]));
-      const l=p.led.find(x=>x.seg===g);cut.push([`${g.id} LED-Profil`,`${f1(l.L)} cm`,g.id==='S3'?'gerade':'an der Ecke in den Eckverbinder']);
+    q.lines.forEach(g=>{const bs=p.boards.filter(b=>b.seg===g);
+      bs.forEach((b,i)=>{const L=b.b-b.a;cut.push([`${g.id} Stuckleiste ${i+1}/${bs.length}`,`${f1(b.miter?L-S.foot:L)} cm`,
+        [b.miter?`Vorderseite; Gehrung innen, Fuß hinten ${f1(L)} cm`:'stumpf 90°', g.id==='S1'&&i===bs.length-1?'Ende am Flur Gehrung außen':''].filter(Boolean).join(', ')]);});
+      const l=p.led.find(x=>x.seg===g);cut.push([`${g.id} LED-Profil`,`${f1(l.L)} cm`,'an der Ecke in den Eckverbinder']);});
+    cut.push(['S1 Rückläufer am Flur',`${f1(p.ret)} cm`,'Vorderseite; Gehrung außen, anderes Ende stumpf an die Wand']);
+    q.segs.forEach(g=>{const cs=p.carriers.filter(c=>c.seg===g);
+      cs.forEach((c,i)=>cut.push([`${g.id} Trägerplatte ${i+1}/${cs.length}`,`${f1(c.b-c.a)} × ${f1(S.carW)} cm`,`${anchorsOf(c.a,c.b,g.drillMax).length} Löcher`]));
       const r=p.rails.find(x=>x.seg===g);if(r)cut.push([`${g.id} PRIMAX`,`${f1(r.L)} cm`,g.id==='S3'?'3 × 180 cm, geliefert':'geliefert, ggf. kürzen']);
     });
-    cut.push(['Abschlussstück am Flur',`${f1(q.D-BT-GAP)} × ${f1(S.boardH)} cm`,'deckt Trägerplatte und LED-Ende']);
     const ct=document.getElementById('stCut');if(ct)ct.innerHTML='<tr><th>Teil</th><th class="n">Maß</th></tr>'+
       cut.map(c=>`<tr><td>${c[0]}<br><small>${c[2]}</small></td><td class="n">${c[1]}</td></tr>`).join('');
     // Stöße und Bohrplan als Text
     const jt=document.getElementById('stJoint');if(jt)jt.innerHTML=q.segs.map(g=>{
       const rel=v=>f1(v-g.s0);const an=p.anchors.filter(a=>a.seg===g).map(a=>rel(a.s));
       return `<li><b>${g.id}</b> (ab ${g.id==='S1'?'Fensterwand':g.id==='S2'?'Akzentwand':'Pfosten'}): `+
-        (g.j.bj.length?`Brettstoß bei ${g.j.bj.map(rel).join(', ')} cm, `:'Brett am Stück, ')+
-        (g.j.cj.length?`Plattenstoß bei ${g.j.cj.map(rel).join(', ')} cm`:'Platte am Stück')+
+        (g.cj.length?`Plattenstoß bei ${g.cj.map(rel).join(', ')} cm`:'Platte am Stück')+
         (g.rj.length?`, Schienenverbinder bei ${g.rj.map(rel).join(', ')} cm`:'')+
-        `. Betonschrauben bei ${an.join(' · ')} cm, ${f1(q.an)} cm ab Wand.</li>`;}).join('');
+        `. Betonschrauben bei ${an.join(' · ')} cm, ${f1(q.an)} cm ab Wand.</li>`;}).join('')+
+      q.lines.map(g=>`<li><b>Leiste ${g.id}</b>: Stöße bei ${g.bj.map(v=>f1(v-g.s0)).join(', ')} cm ab ${g.id==='S1'?'Fensterwand':'Akzentwand'}.</li>`).join('');
     const sv=document.getElementById('stSec');if(sv)sv.innerHTML=section(q);
     const vt=document.getElementById('stCurt');if(vt)vt.innerHTML='<tr><th>Vorhang (olivgrün)</th><th class="n">Breite zu | offen</th></tr>'+
       p.curt.map(c=>`<tr><td>${c.id} ${c.name}<br><small>${c.n} Schleuderwagen, Stoff bei Faktor 2: ${f1(2*c.w)} cm</small></td><td class="n">${f1(c.w)} | ${f1(c.stack)} cm</td></tr>`).join('')+
       `<tr><td>Fertighöhe aller Teile</td><td class="n">ca. ${f1(p.curtH)} cm</td></tr>`;
   }
+  // Profil der Leiste als Pfad (x ab Wand, y ab Decke), nach dem Foto
+  function profPath(q){const D=q.D,H=S.boardH,o=D-PR.leg,f=PR.footT;
+    return `M${D} 0 L${q.pe} 0 L${q.pe} ${f} L${o-0.8} ${f} Q${o} ${f} ${o} ${f+0.9} L${o} ${PR.lipA} L${D-PR.lipD} ${PR.lipA+0.05} L${D-PR.lipD} ${PR.lipB-0.3} L${o} ${PR.lipB} L${o} ${H} L${D} ${H} Z`;}
   // Querschnitt an der Fensterwand
   function section(q){
     const D=q.D,H=S.boardH,ra=S.railAx,l=q.led,an=q.an;
-    const r=(x,y,w,h,f,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s||'#2d261f'}" stroke-width="0.08"/>`;
-    const t=(x,y,s,a)=>`<text x="${x}" y="${y}" font-size="1.05" fill="currentColor" text-anchor="${a||'middle'}">${s}</text>`;
-    let cz='';for(let y=CT+RAIL.h+2.2;y<H+4.5;y+=0.7)cz+=(cz?' L':'M')+(ra+0.6*Math.sin(y*2.2)).toFixed(2)+' '+y.toFixed(2);
-    return `<svg viewBox="-4 -6.5 ${D+9} ${H+13.5}" style="width:100%;max-width:420px;color:var(--ink,#222)" role="img" aria-label="Querschnitt">`+
-      `<rect x="-4" y="-6.5" width="${D+9}" height="6.5" fill="#d8d2c6"/>`+t(-3.5,-2.5,'Betondecke','start')+
-      `<rect x="-4" y="0" width="4" height="${H+5.5}" fill="#e9e5dc"/>`+t(-2,H/2,'Wand','middle')+
-      r(GAP,0,D-BT-GAP,CT,'#e2cfa6')+r(D-BT,0,BT,H,'#f6f4ee')+
+    const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="#2d261f" stroke-width="0.08"/>`;
+    const t=(x,y,s,a)=>`<text x="${x}" y="${y}" text-anchor="${a||'middle'}">${s}</text>`;
+    let cz='';for(let y=CT+RAIL.h+2.2;y<H+3.5;y+=0.7)cz+=(cz?' L':'M')+(ra+0.6*Math.sin(y*2.2)).toFixed(2)+' '+y.toFixed(2);
+    return `<svg viewBox="-3 -6 ${D+9} ${H+13}" style="width:100%;max-width:460px;color:var(--ink,#222)" role="img" aria-label="Querschnitt">`+
+      `<rect x="-3" y="-6" width="${D+9}" height="6" fill="#d8d2c6"/><rect x="-3" y="0" width="3" height="${H+5}" fill="#e9e5dc"/>`+
+      r(GAP,0,S.carW,CT,'#e2cfa6')+`<path d="${profPath(q)}" fill="#fbfaf6" stroke="#2d261f" stroke-width="0.1"/>`+
       r(ra-RAIL.w/2,CT,RAIL.w,RAIL.h,'#c9ccd0')+r(l,CT,2,0.8,'#c9ccd0')+`<rect x="${l+0.6}" y="${CT+0.8}" width="0.8" height="0.25" fill="#f2b84b"/>`+
-      `<line x1="${an}" y1="${CT}" x2="${an}" y2="-4.5" stroke="#d0342c" stroke-width="0.25" stroke-dasharray="0.6 0.3"/>`+
-      `<path d="${cz}" fill="none" stroke="#a89f8a" stroke-width="0.3"/>`+
-      `<path d="M${l+1} ${CT+1} L${ra+3} ${H+1.5} L${ra-1} ${H+1.5} Z" fill="#ffc870" opacity="0.25"/>`+
-      t(ra,H+5.6,'Vorhang')+t(an+0.5,-4.4,'Betonschraube','start')+
-      `<g font-size="0.9" fill="currentColor">`+
-      `<text x="${ra}" y="${CT+RAIL.h+1.3}" text-anchor="middle">${f1(ra)}</text>`+
-      `<text x="${l+1}" y="${CT+2.2}" text-anchor="middle">${f1(l)}–${f1(l+2)}</text>`+
-      `<text x="${D+0.6}" y="${H/2}" text-anchor="start">${f1(H)}</text>`+
-      `<text x="${D+4.5}" y="${H+5.6}" text-anchor="end">Tiefe ${f1(D)}</text></g></svg>`;
+      `<line x1="${an}" y1="${CT}" x2="${an}" y2="-4" stroke="#d0342c" stroke-width="0.3" stroke-dasharray="0.6 0.3"/>`+
+      `<line x1="${q.pe+0.1}" y1="-0.12" x2="${D-0.1}" y2="-0.12" stroke="#2e6da4" stroke-width="0.3"/>`+
+      `<path d="${cz}" fill="none" stroke="#6b7440" stroke-width="0.35"/>`+
+      `<g font-size="1.1" fill="currentColor">`+t(-2.6,-3.6,'Betondecke','start')+t(an+0.5,-3.6,'Betonschraube '+f1(an),'start')+
+      `<text x="${D}" y="-1" text-anchor="end" fill="#2e6da4">Kleber</text>`+
+      t(GAP+2.6,CT/2+0.4,`Platte ${f1(S.carW)} × ${f1(CT)}`,'start')+
+      t(ra,H+4.8,'Vorhang '+f1(ra))+t(l+1,CT+2.3,`LED ${f1(l)}–${f1(l+2)}`)+t(D+0.5,H/2,'Leiste '+f1(H),'start')+
+      t(D,H+2,'Fuß '+f1(S.foot),'end')+t(D,H+6.4,`Tiefe ${f1(D)} cm ab Wand`,'end')+`</g></svg>`;
   }
   function geoPlan(){const p=plan();return p;}
-  return {S,st,sliderDefs,build,report,plan:geoPlan,geo,clipsOf,anchorsOf,ORDER,BT,CT,GAP,RAIL};
+  return {S,st,sliderDefs,build,report,plan:geoPlan,geo,anchorsOf,section,ORDER,PR,CT,GAP,RAIL};
 })();
 
 /* ================= EG Projekt 4: Kinderbett in der Nische von Kinderzimmer 1 =================
@@ -2543,7 +2554,7 @@ function egPlanItems(){
   AR.planRects().forEach(r=>R(r.x0,r.y0,r.x1,r.y1,0.01,true));
   if(SD.st.on){const d=SD.plan();R(d.x0,d.y0,d.x1,d.y1,0.005,true);s+='<line x1="'+d.rx0.toFixed(3)+'" x2="'+d.rx1.toFixed(3)+'" y1="'+svgY(d.y0-0.02).toFixed(3)+'" y2="'+svgY(d.y0-0.02).toFixed(3)+'" stroke="var(--hl)" stroke-width="0.02" stroke-dasharray="0.08 0.05"/>';}
   if(HS.st.v!=='aus'){const h=HS.geo();s+='<rect x="'+h.x0.toFixed(3)+'" y="'+svgY(h.y1).toFixed(3)+'" width="'+(h.x1-h.x0).toFixed(3)+'" height="'+(h.y1-h.y0).toFixed(3)+'" fill="none" stroke="var(--hl)" stroke-width="0.025" stroke-dasharray="0.1 0.06"/>';}
-  ST.plan().boards.forEach(b=>{const g=b.seg,a=b.a/100,c=b.b/100,o0=EG.gw+(ST.S.depth-1.5)/100,o1=EG.gw+ST.S.depth/100,ox0=EG.acc+(ST.S.depth-1.5)/100,ox1=EG.acc+ST.S.depth/100;
+  const sD=ST.geo().D;ST.plan().boards.forEach(b=>{const g=b.seg,a=b.a/100,c=b.b/100,o0=EG.gw+(sD-1.5)/100,o1=EG.gw+sD/100,ox0=EG.acc+(sD-1.5)/100,ox1=EG.acc+sD/100;
     if(g.ax==='x')s+='<rect x="'+a.toFixed(3)+'" y="'+svgY(o1).toFixed(3)+'" width="'+(c-a).toFixed(3)+'" height="'+(o1-o0).toFixed(3)+'" fill="var(--hl)" stroke="none"/>';
     else s+='<rect x="'+ox0.toFixed(3)+'" y="'+svgY(c).toFixed(3)+'" width="'+(ox1-ox0).toFixed(3)+'" height="'+(c-a).toFixed(3)+'" fill="var(--hl)" stroke="none"/>';});
   s+='<text x="'+q.xc+'" y="'+(svgY(q.yf)+0.3)+'" font-size="0.16" fill="var(--hl)" text-anchor="middle">Kinderküche</text>';
@@ -2602,16 +2613,16 @@ function renderPanelEG(){
      [['raum','Wohnraum'],['ess','Essecke'],['vorne','Von vorne'],['oben','Von oben'],['detail','Linkes Fach'],['kueche','Küche'],['kinder','Kinderküche'],['haenge','Hängeregal'],['bett','Kinderbett'],['bettOben','Kinderbett von oben'],['sd','Schiebetür vom Flur'],['sdE','Schiebetür vom Eingang'],['arRegal','Abstellraum Regal rechts'],['ar','Abstellraum durch die Tür'],['arTuer','Abstellraum Türwand'],['arOben','Abstellraum von oben'],['leiste','Stuckleiste']]
      .map(([k,n])=>'<button class="chip" data-cam="'+k+'">'+n+'</button>').join('')+'</div>'+
    '<h3>Projekt 8 · Stuckleiste mit LED und Vorhang</h3>'+
-   '<p class="note">L-Leiste an der Decke entlang Fensterwand und Akzentwand. Der breite obere Schenkel ist die Trägerplatte: Vorhangschiene und LED-Profil werden daran geschraubt, nur die Platte geht in die Betondecke. Die Leiste endet am Pfosten, beginnt dahinter neu und läuft über den Hochschrank bis zur Außenwand.</p>'+
-   '<div class="chips">'+tb('stOpen',!ST.st.open)+'Vorhang zu</button>'+tb('stLed',ST.st.led)+'LED an</button>'+tb('stXray',ST.st.xray)+'Brett durchsichtig</button>'+tb('stDrill',ST.st.drill)+'Bohrplan</button></div>'+
+   '<p class="note">Die Trägerplatte wird in die Betondecke geschraubt und trägt Vorhangschiene und LED-Profil. Die Stuckleiste (fertiges L-Profil) wird mit dem Fuß direkt davor an die Decke geklebt. Leiste und LED laufen vor dem Pfosten durch, die Leiste bis zur Außenwand über dem Hochschrank. Platte und Schiene enden am Pfosten.</p>'+
+   '<div class="chips">'+tb('stOpen',!ST.st.open)+'Vorhang zu</button>'+tb('stLed',ST.st.led)+'LED an</button>'+tb('stXray',ST.st.xray)+'Leiste durchsichtig</button>'+tb('stDrill',ST.st.drill)+'Bohrplan</button></div>'+
    '<h4>Schnitt an der Fensterwand (cm ab Wand)</h4><div id="stSec"></div>'+
    '<div id="stSl"></div><h4>Ergebnis</h4><table class="res" id="stOut"></table>'+
    '<h4>Zuschnitt</h4><table id="stCut"></table>'+
    '<h4>Vorhang</h4><table id="stCurt"></table>'+
    '<h4>Stöße und Betonschrauben</h4><ul class="note" id="stJoint"></ul>'+
-   '<p class="note"><b>Befestigung:</b> Trägerplatte 15 × 1,5 cm aus 5-m-Brettern, in der Garage mit dem Stuckbrett verleimt und alle 30 cm von vorn verschraubt (versenkt, gespachtelt). Betonschrauben 6 mm Senkkopf, ca. 55–60 mm lang, durch die vorgebohrte Platte (Durchsteckmontage), Bohrtiefe mit Anschlag ca. 50 mm. Über dem Hochschrank keine Betonschrauben: Dort kragt das letzte Teil frei aus, mit Montagekleber an der Decke. Vor jedem Loch mit dem Ortungsgerät nach Leerrohren und Bewehrung suchen; bei Treffer 3 cm daneben. Schiene mit Senkkopf 3,5 × 16 mm in jedes 2. Loch, dazu die Endlöcher und beidseits jedes Verbinders. LED-Klammern mit 3 × 12 mm, das Profil wird nur eingeklickt.</p>'+
-   '<p class="note"><b>Bestellt:</b> Interdeco PRIMAX 240 cm und 540 cm (3 × 180 cm mit Verbindern), 80 Schleuderwagen. meine-LEDs: 6 × 2 m Profil Aufputz Flach, 1 Eckverbinder 90°, 20 Klammern Typ U, 7 Längsverbinder Typ X, 3 × 5 m COB 24 V 2700 K 11 W/m, 3 Verbinder Slim, Netzteil 200 W. <b>Gemessen:</b> Brett 15 cm hoch, 1,5 cm stark, Stuckbretter höchstens 3 m, Bretter für die Trägerplatte 5 m. Akzentwand 348,7 cm, Akzentwand bis Pfosten 242,6 cm, Pfosten bis Außenwand 606 cm, Fensterwand 859,9 cm (Pfosten roh 11,3 cm).</p>'+
-   '<p class="note"><b>Geschätzt, bitte prüfen:</b> Balken an der Decke über dem Pfosten (Projekt 1), Lücke über dem Hochschrank, Querschnitt der 5-m-Bretter 15 × 1,5 cm, Schenkel des Eckverbinders 3 cm, Brett weiß. <b>Gesetzt:</b> Tiefe 17,5 cm, Schiene 7 cm, LED 13,5 cm ab Wand. Vorhang olivgrün, nur an der Fensterwand, 6 Teile: je Öffnung zwei, die sich in der Mitte treffen (nach deiner Skizze). Einspeisung der LED folgt später.</p>'+
+   '<p class="note"><b>Befestigung:</b> Trägerplatte mit Betonschrauben 6 mm Senkkopf, ca. 60 mm lang, durch die vorgebohrte Platte (Durchsteckmontage), Bohrtiefe im Beton ca. 50 mm. Vor jedem Loch mit dem Ortungsgerät nach Leerrohren und Bewehrung suchen; bei Treffer 3 cm daneben. Schiene mit Senkkopf 3,5 × 16 mm in jedes 2. Loch, dazu die Endlöcher und beidseits jedes Verbinders. LED-Klammern mit 3 × 12 mm. Leiste mit lösemittelfreiem Montagekleber auf Decke und Plattenkante, Stöße und Gehrungen verkleben, spachteln, streichen: ohne Bohren. Über dem Hochschrank unten 8 mm kürzen und mit Keilen andrücken, bis der Kleber hält.</p>'+
+   '<p class="note"><b>Bestellt:</b> Interdeco PRIMAX 240 cm und 540 cm (3 × 180 cm mit Verbindern), 80 Schleuderwagen. meine-LEDs: 6 × 2 m Profil Aufputz Flach, 1 Eckverbinder 90°, 20 Klammern Typ U, 7 Längsverbinder Typ X, 3 × 5 m COB 24 V 2700 K 11 W/m, 3 Verbinder Slim, Netzteil 200 W. <b>Gemessen:</b> Leiste 15 cm hoch, Fuß 5 cm, Stücke höchstens 3 m. Bretter für die Trägerplatte 19,5 × 2 cm, 5 m lang. Akzentwand 348,7 cm, Akzentwand bis Pfosten 242,6 cm, Pfosten bis Außenwand 606 cm, Fensterwand 859,9 cm (Pfosten roh 11,3 cm).</p>'+
+   '<p class="note"><b>Geschätzt, bitte prüfen:</b> Material der Leiste (Hartschaum), Stärken im Profil nach Foto, Pfosten 14 cm vor der Wand, Schenkel des Eckverbinders 3 cm. <b>Später:</b> Der Deckenbalken kommt in 1–2 Jahren, dann werden Leiste und LED auf Balkenbreite ausgesägt. <b>Gesetzt:</b> Schiene 7 cm, LED 18 cm ab Wand. Vorhang olivgrün, nur an der Fensterwand, 6 Teile: je Öffnung zwei, die sich in der Mitte treffen (nach deiner Skizze). Einspeisung der LED folgt später.</p>'+
    '<h3>Projekt 7 · Holzlager unter Treppe und Laubengang (außen)</h3>'+
    '<div class="chips">'+[['holz','Holzlager von vorne'],['holzL','Holzlager von links']].map(([k,n])=>'<button class="chip" data-cam="'+k+'">'+n+'</button>').join('')+'</div>'+
    '<div class="chips">'+tb('hlBed',BED_HIDE.on)+'Schnitt an der Beetkante</button></div>'+
