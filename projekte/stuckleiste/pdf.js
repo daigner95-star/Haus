@@ -155,27 +155,26 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <div class="page">
   <h2>Strom · Schaltplan (vom Raum aus gesehen, nicht maßstäblich)</h2>${d.wire}
   <h3>Lage von Trafo und Dose (Draufsicht, maßstäblich)</h3>${d.psu}
-  <div class="cols"><div><h3>Dimmen</h3><ul><li>Die 3 Taster bleiben (Aufdruck „2020“ auf dem Foto): kurz drücken = an/aus, halten = dimmen.</li><li><b>Im Verteiler (Elektriker):</b> Den Eltako EUD12NPN dieser Leitung suchen und umgehen: Leitung zum Flur auf Dauerstrom. Tasteradern vom Eltako abklemmen, untereinander verbunden lassen.</li><li>Der Shelly i4 braucht L und N in der Tasterdose und genug Tiefe.</li><li>Liegt doch eine freie Ader zum Flur-Auslass, entfällt der i4: Taster direkt an S1 des Shelly.</li></ul></div>
+  <div class="cols"><div><h3>Dimmen</h3><ul><li>Die 3 Taster und der Eltako im Verteiler bleiben: kurz drücken = an/aus, halten = dimmen.</li><li>Getauscht wird nur der Trafo. <b>PWM-200-24 nicht an diese Leitung anschließen</b>, er verträgt sich nicht mit dem Dimmer.</li><li><b>Elektriker bestätigt vorher:</b> Dimmer ist der Eltako EUD12NPN, Trafo passt dazu.</li></ul><h3>Test vor der Montage</h3><ul><li>Trafo an den Auslass (Elektrofachkraft), <b>2 Rollen</b> LED abgerollt parallel anschließen. Nicht alle 3: 15 m = 165 W, zu viel für 150 W.</li><li>Hell, mittel, ganz dunkel, je einige Minuten: kein Flackern, kein Brummen, startet auch dunkel. Sonst zurückgeben.</li></ul></div>
   <div><h3>Verbinden</h3><ol><li><b>K1</b> am Trafo: Trafo + Leitung + S1-LED</li><li><b>K2</b> in der Ecke: Leitung ankommend + weiter + S2-LED</li><li><b>K3</b> am Stoß, ${f1(d.el.k3)} cm hinter dem Pfosten: Leitung + S3-LED1 + S3-LED2</li>
   <li>Je Punkt eine Klemme nur Rot (+) und eine nur Schwarz (−).</li><li>Leitung zwischen Schiene und LED-Profil verlegen, am Pfosten vorne unter dem Fuß der Leiste vorbei.</li></ol>
-  <small>Last ${f1(d.el.W)} W = ${f1(d.el.amp)} A, Trafo zu ${f1(d.el.W/199.2*100)} % ausgelastet. Spannungsverlust bis K3 ca. ${f1(d.el.drop/24*100)} %.</small></div></div>
+  <small>Last ${f1(d.el.W)} W = ${f1(d.el.amp)} A, Trafo (${d.O.psu} W) zu ${f1(d.el.W/d.O.psu*100)} % ausgelastet. Spannungsverlust bis K3 ca. ${f1(d.el.drop/24*100)} %.</small></div></div>
   </div>
 
   <div class="page">
   <h2>Einkaufsliste</h2>
-  <h3>Kabel und Strom</h3>${buy([['Zwillingslitze 2 × 1,5 mm², rot/schwarz','10 m','24 V vom Trafo zu K1, K2, K3 (gebraucht ca. '+f1(d.el.len/100)+' m)'],['Schlauchleitung 3 × 1,5 mm²','1 m','vom Auslass in die Dose, falls die Adern zu kurz sind'],['Aderleitung 1,5 mm², braun und blau','je 0,5 m','Brücken in der Dose zum Shelly'],
-   ['Klemmen WAGO 221-413 (3 Leiter)','12 Stück','6 für K1 bis K3, 2 in der Dose, Rest Reserve'],['Aderendhülsen 1,5 mm²','20 Stück','Litze in Schraubklemmen'],['Verbindungsdose Aufputz, mit Zugentlastung','1 Stück','höchstens 12 × 8 × 5 cm, Shelly liegt darin'],['Kabelschellen oder Klebesockel, klein','20 Stück','Litze an der Trägerplatte'],['Schrauben 4 × 16 mm','4 Stück','Trafo an der Trägerplatte'],
-   ['Shelly i4 Gen3 (230 V)','1 Stück','<b>erst kaufen, wenn der Elektriker den Weg bestätigt</b>']])}
+  <h3>Kabel und Strom</h3>${buy([['<b>Trafo 24 V DC Konstantspannung, 150–200 W</b>','1 Stück','<b>„dimmbar per Phasenabschnitt“</b>, höchstens 30 × 7 × 5 cm, Dauerlast mind. '+Math.ceil(d.el.W)+' W, Klemmen abgedeckt. Mit Rückgaberecht, ab ca. 80 €'],['Zwillingslitze 2 × 1,5 mm², rot/schwarz','10 m','24 V vom Trafo zu K1, K2, K3 (gebraucht ca. '+f1(d.el.len/100)+' m)'],['Schlauchleitung 3 × 1,5 mm²','1 m','Auslass – Dose – Trafo'],
+   ['Klemmen WAGO 221-413 (3 Leiter)','12 Stück','6 für K1 bis K3, 3 in der Dose, Rest Reserve'],['Aderendhülsen 1,5 mm²','20 Stück','Litze in Schraubklemmen'],['Verbindungsdose Aufputz, mit Zugentlastung','1 Stück','höchstens 12 × 8 × 5 cm'],['Kabelschellen oder Klebesockel, klein','20 Stück','Litze an der Trägerplatte'],['Schrauben 4 × 16 mm','4 Stück','Trafo an der Trägerplatte']])}
   <h3>Befestigung, Leiste, Farbe</h3>${buy([['Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm',nBet+' Stück',d.holes+' Trägerplatte + '+d.foot+' Leiste + Reserve'],['Betonbohrer SDS-plus, ≥ 160 mm lang','2 Stück','Ø laut Schraubenpackung'],['Bitverlängerung, mind. 15 cm','1 Stück','sonst stößt der Schrauber an die Leiste'],['Unterlegscheiben, höchstens Ø 18 mm',Math.ceil(d.foot*1.2)+' Stück','unter jede Schraube der Leiste'],
    ['Senkkopf 3,5 × 16 mm',Math.ceil(nRail*1.2)+' Stück','Vorhangschiene'],['Schrauben 3 × 12 mm',nClip+5+' Stück','LED-Klammern'],['Stuckleiste 2 m, gleiches Profil','1 Stück','empfohlen als Reserve'],['Montagekleber, lösemittelfrei','1 Kartusche','Leiste über dem Hochschrank, Stöße'],['Acryl weiß, überstreichbar','1 Kartusche','Fuge zur Decke'],['Feinspachtel, Wandfarbe weiß','je 1','Stöße, Anstrich']])}
-  <h3>Schon da</h3><ul><li>Trafo PWM-200-24, Shelly Dimmer 0/1-10V PM Gen3, 3 × 5 m LED-Streifen, 6 LED-Profile, 20 Klammern, Eck- und Längsverbinder</li><li>6 Stuckleisten à 2 m, Bretter à 5 m (${rawT.length} nötig), Vorhangschienen, ${d.O.gliders} Schleuderwagen</li></ul>
+  <h3>Schon da</h3><ul><li>3 × 5 m LED-Streifen, 6 LED-Profile, 20 Klammern, Eck- und Längsverbinder</li><li>6 Stuckleisten à 2 m, Bretter à 5 m (${rawT.length} nötig), Vorhangschienen, ${d.O.gliders} Schleuderwagen</li><li><b>Hier nicht mehr gebraucht:</b> Trafo PWM-200-24 und Shelly Dimmer 0/1-10V (passen zusammen, für eine andere Stelle mit Dauerstrom)</li></ul>
   </div>
 
   <div class="page">
   <h2>Packliste: einmal aus der Garage ins Haus</h2>
   <div class="cols"><div>
   <h3>Teile</h3>${chk([`${plates.length} Trägerplatten: ${plates.map(p=>p.lab).join(', ')}`,`${stuck.length} Stuckleisten: ${stuck.map(p=>p.lab).join(', ')}`,'Reserveleiste, falls gekauft',
-   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen: '+d.el.strips.map(x=>x.id).join(', '),'<b>Strom:</b> Trafo, Shelly, alles aus „Kabel und Strom“ der Einkaufsliste','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
+   `LED-Profile: ${ledParts.map(p=>p.lab).join(', ')}`,'1 Eckverbinder 90°, Längsverbinder Typ X','LED-Streifen: '+d.el.strips.map(x=>x.id).join(', '),'<b>Strom:</b> neuer Trafo (getestet), alles aus „Kabel und Strom“ der Einkaufsliste','PRIMAX S2-R, S3-R1 bis R3, 2 Verbinder, Endkappen',`${d.O.gliders} Schleuderwagen mit Faltengleiter`,'Vorhang V1 bis V6'])}
   <h3>Schrauben, Kleber, Farbe</h3>${chk([`${nBet} Betonschrauben Ø 6 mm, Senkkopf, ca. 60 mm (${d.holes+d.foot} nötig), Unterlegscheiben für die Leiste`,`${Math.ceil(nRail*1.2)} Senkkopf 3,5 × 16 mm für die Schiene (${nRail} nötig)`,`Reserve 3 × 12 mm (${nClip} Klammern sind gesetzt)`,
    '1 Kartusche Montagekleber, lösemittelfrei','1 Kartusche Acryl weiß, überstreichbar','Feinspachtel, Wandfarbe weiß, Tiefgrund falls die Decke kreidet','Abdeckfolie, Malerkrepp, Müllbeutel'])}
   </div><div>
@@ -188,7 +187,7 @@ const OUT=path.join(__dirname,'Stuckleiste-Zuschnitt-und-Packliste.pdf');
   <li><b>Platten:</b> S2-T1 in die Ecke, dann S1-T1 stumpf daran, dann S3 ab dem Pfosten. Stützen, durch die Platte 50 mm tief in den Beton bohren, aussaugen, schrauben.</li>
   <li><b>Löcher der Leiste jetzt bohren</b> (vor den LEDs, wegen Staub): Stücke der Reihe nach anhalten, Ecke zuerst, durch den Fuß anzeichnen, abnehmen, orten, 50 mm tief bohren, aussaugen.</li>
   <li><b>Schiene</b> an die Bleistiftlinie schrauben, vorher Gleiter aufschieben.</li>
-  <li><b>LED-Profile</b> einklicken, Streifen einkleben. Trafo und Dose mit Shelly anschrauben, 24-V-Leitung verlegen, K1 bis K3 klemmen.</li>
+  <li><b>LED-Profile</b> einklicken, Streifen einkleben. Trafo und Dose anschrauben, 24-V-Leitung verlegen, K1 bis K3 klemmen.</li>
   <li><b>Sicherung aus, Spannungsfreiheit prüfen.</b> 230 V schließt eine Elektrofachkraft in der Dose an. Alles testen, auch das Dimmen, <b>bevor</b> die Leiste drankommt.</li>
   <li><b>Leiste schrauben:</b> ${ord}. Stöße mit etwas Kleber. ${lastB} über dem Hochschrank oben mit Kleber versehen, mit Keilen hochdrücken. Schrauben nur handfest.</li>
   <li>Stöße und Gehrungen spachteln, schleifen, Fuge zur Decke mit Acryl, Schlussanstrich.</li>

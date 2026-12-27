@@ -1442,7 +1442,7 @@ const ST=(function(){
   const CT=2, GAP=1;                           // Trägerplatte 2 cm (gemessen), Luft zur Wand
   const PR={leg:0.95, footT:1.7, lipD:1.95, lipA:12.8, lipB:14.1};   // Profil der Leiste nach Foto: Schenkel, Fußstärke, Nase hinten (Tiefe, Höhe ab Decke)
   const RAIL={w:1.4, h:0.9, step:19};           // PRIMAX 14 × 9 mm, Löcher ca. alle 19 cm
-  const ORDER={S2:240, S3:540, S3parts:3, gliders:80, prof:6, profLen:200, rolls:3, rollLen:500, clips:20, verb:3, psu:200, boards:6};
+  const ORDER={S2:240, S3:540, S3parts:3, gliders:80, prof:6, profLen:200, rolls:3, rollLen:500, clips:20, verb:3, psu:150, boards:6};
   const sliderDefs=[
     {k:'boardH', label:'Höhe Stuckleiste (ab Decke)', min:10, max:25, step:0.5, hint:'15 cm (gemessen).'},
     {k:'depth', label:'Tiefe ab Wand (Vorderseite Leiste)', min:15, max:28, step:0.5, hint:'17,5 cm: kleinstes Maß, bei dem die Leiste vor dem rohen Pfosten (14 cm) durchläuft. Die Trägerplatte wird passend schmaler gesägt.'},
@@ -1576,18 +1576,18 @@ const ST=(function(){
     out.rollsUsed=new Set(out.el.strips.map(x=>x.roll)).size;out.stripPieces=out.el.strips.length;
     return out;
   }
-  /* Strom: 230 V kommen aus der Wand am Flur (Ecke zur Akzentwand, ca. 5 cm unter der Decke). Trafo PWM-200-24 (195 × 68 × 39,5 mm) unter der
+  /* Strom: 230 V kommen aus der Wand am Flur (Ecke zur Akzentwand, ca. 5 cm unter der Decke). Neuer Trafo 24 V, mind. 150 W, dimmbar per Phasenabschnitt (Platz bis 30 × 7 × 5 cm) unter der
      Platte S1. Eine 24-V-Leitung 2 × 1,5 mm² läuft zwischen Schiene und LED bis zum Streifenstoß in S3; jeder Streifen hängt einzeln daran
      (parallel), kein Streifen ist länger als 5 m. Die Rollen haben an beiden Enden Anschlusskabel: jedes Stück behält eines. Maße ab Abschnittsanfang. */
   function elec(q){
     const [s1,s2,s3]=q.segs, L=g=>g.l1-g.l0-0.5, u=v=>Math.floor(v/5+1e-6)*5, W=s1.s1-s1.s0;
     const a=u(L(s1)), b=u(L(s2)), t=L(s3), big=Math.min(ORDER.rollLen,u(t)), small=u(t-big), k3=(s3.l0-s3.s0)+0.3+small;
-    const psu=[W-37,W-17.5], box=[W-14,W-2], cabO=(S.railAx+RAIL.w/2+q.led)/2;
+    const psu=[W-47,W-17], box=[W-14,W-2], cabO=(S.railAx+RAIL.w/2+q.led)/2;
     const strips=[{id:'S1-LED',L:a,roll:2,at:'K1',where:'ganze Akzentwand, Anschluss am Flur'},{id:'S2-LED',L:b,roll:3,at:'K2',where:'Ecke bis Pfosten, Anschluss in der Ecke'},
       {id:'S3-LED1',L:small,roll:2,at:'K3',where:'ab Pfosten, Anschluss am Ende zum Stoß'},{id:'S3-LED2',L:big,roll:1,at:'K3',where:'vom Stoß bis Hochschrank, Anschluss am Stoß'}].filter(x=>x.L>0);
     const len=(psu[0]-cabO)+(s2.s1-s2.s0-cabO)+(s3.s0-s2.s1)+k3, A=x=>x/100*11/24, R=l=>2*l/100*0.0178/1.5;
     const i3=A(small+big), i2=A(b), drop=R(psu[0]-cabO)*(i2+i3)+R(len-psu[0]+cabO)*i3;
-    return {psu,psuO:[1.8,8.6],box,boxO:[1.3,9.3],cabO,strips,k3,len,drop,W:strips.reduce((s,x)=>s+x.L,0)*0.11,amp:A(strips.reduce((s,x)=>s+x.L,0))};
+    return {psu,psuO:[1.8,8.8],box,boxO:[1.3,9.3],cabO,strips,k3,len,drop,W:strips.reduce((s,x)=>s+x.L,0)*0.11,amp:A(strips.reduce((s,x)=>s+x.L,0))};
   }
   /* Schaltplan, nicht maßstäblich, vom Raum aus gesehen: links Küche, rechts Flur */
   function wiring(p){
@@ -1604,28 +1604,27 @@ const ST=(function(){
       wg(232,74,'K3')+wg(502,34,'K2')+wg(766,56,'K1')+
       `<path d="M812 ${yP} H846 V236 H770" fill="none" stroke="${P}" stroke-width="4"/><path d="M812 ${yM} H830 V218 H770" fill="none" stroke="${M}" stroke-width="4"/>`+
       T(655,168,'24 V: rot = +, schwarz = −')+T(360,192,'Leitung 2 × 1,5 mm², ca. '+f1(Math.ceil(e.len/10)/10)+' m, eine Leitung für alles')+
-      `<rect x="600" y="205" width="170" height="110" rx="4" fill="#55595d"/>`+T(700,256,'Trafo','fill="#fff" font-weight="700"')+T(700,274,'PWM-200-24','fill="#fff"')+
-      `<rect x="300" y="204" width="200" height="132" rx="4" fill="#eceae4" stroke="#333"/><rect x="350" y="211" width="100" height="74" rx="4" fill="#23348a"/>`+T(400,244,'Shelly','fill="#fff" font-weight="700"')+T(400,260,'0/1-10V','fill="#fff" font-size="11"')+
+      `<rect x="600" y="205" width="170" height="110" rx="4" fill="#55595d"/>`+T(685,250,'Neuer Trafo','fill="#fff" font-weight="700"')+T(685,268,'24 V · mind. 150 W','fill="#fff"')+T(685,285,'dimmbar per Phasenabschnitt','fill="#fff" font-size="11"')+
+      `<rect x="300" y="204" width="200" height="132" rx="4" fill="#eceae4" stroke="#333"/>`+
       T(400,328,'Dose am Trafo','font-weight="700"')+
-      l(215,225,350,225,BR,4)+l(215,300,600,300,BL,4)+l(330,300,330,268,BL,3)+l(330,268,350,268,BL,3)+l(215,318,318,318,'#3a9b4b',4)+`<rect x="314" y="311" width="16" height="13" rx="2" fill="#f39c12" stroke="#333"/>`+
-      l(450,225,600,225,BR,4)+l(450,252,600,252,'#7d3fa8',3)+l(450,272,600,272,'#ee8fb4',3)+
-      [['L',358,229],['N',358,272],['O',442,229],['+',442,256],['−',442,276]].map(a=>T(a[1],a[2],a[0],'fill="#fff" font-size="11" font-weight="700"')).join('')+
-      T(552,220,'geschaltet L','font-size="11"')+T(552,247,'lila DIM+','font-size="11"')+T(552,286,'rosa DIM−','font-size="11"')+T(262,219,'L Dauerstrom','font-size="11"')+T(245,294,'N','font-size="11"')+T(245,332,'PE','font-size="11"')+
+      `<path d="M370 380 V354 H36 V225 H600" fill="none" stroke="${BR}" stroke-width="4"/>`+l(215,250,600,250,BL,4)+l(215,290,392,290,'#3a9b4b',4)+
+      [[392,218],[392,243],[392,283]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="16" height="14" rx="2" fill="#f39c12" stroke="#333"/>`).join('')+
+      T(262,219,'L gedimmt','font-size="11"')+T(245,264,'N','font-size="11"')+T(245,304,'PE','font-size="11"')+T(200,348,'vorhandene Leitung vom Verteiler zum Flur','font-size="11"')+
       T(110,256,'aus der Wand am Flur','font-weight="700"')+T(110,274,'(Ecke zur Akzentwand)')+
       [0,1,2].map(i=>`<rect x="${14+i*88}" y="384" width="80" height="36" rx="3" fill="#fff" stroke="#333"/>`+T(54+i*88,400,'Taster '+(i+1),'font-weight="700"')+T(54+i*88,415,'bleibt','font-size="11"')+l(54+i*88,420,54+i*88,436,M,3)).join('')+
-      l(54,436,330,436,M,3)+l(330,436,330,412,M,3)+l(330,412,345,412,M,3)+`<rect x="345" y="380" width="110" height="48" rx="4" fill="#23348a"/>`+T(400,400,'Shelly i4','fill="#fff" font-weight="700"')+T(400,417,'in 1 Tasterdose','fill="#fff" font-size="11"')+
-      `<line x1="400" y1="380" x2="400" y2="337" stroke="#23348a" stroke-width="2.5" stroke-dasharray="4 4"/>`+T(432,362,'WLAN','fill="#23348a" font-weight="700"')+T(180,456,'schwarze Tasterader, im Verteiler vom Eltako lösen')+
-      T(690,362,'230 V nur durch eine Elektrofachkraft','fill="#c0392b" font-weight="700"')+T(690,384,'Verteiler: Eltako EUD12NPN umgehen, Flur auf Dauerstrom')+T(690,404,'DIM− (rosa) nie mit V− (schwarz) verbinden')+T(690,424,'DIM-Adern getrennt von 230 V führen')+T(690,444,'K1, K2, K3 = je 2 Klemmen (+ und −)')+`</svg>`;
+      l(54,436,330,436,M,3)+l(330,436,330,412,M,3)+l(330,412,345,412,M,3)+`<rect x="345" y="380" width="130" height="48" rx="4" fill="#23348a"/>`+T(410,400,'Eltako EUD12NPN','fill="#fff" font-weight="700"')+T(410,417,'im Verteiler, bleibt','fill="#fff" font-size="11"')+
+      T(180,456,'Tasterleitung zum Verteiler, bleibt')+
+      T(690,362,'230 V nur durch eine Elektrofachkraft','fill="#c0392b" font-weight="700"')+T(690,384,'Am Verteiler und an den Tastern bleibt alles, wie es ist')+T(690,404,'Eltako dimmt die 230 V, der Trafo dimmt danach die LED')+T(690,424,'PE nur anschließen, wenn der Trafo eine Klemme dafür hat')+T(690,444,'K1, K2, K3 = je 2 Klemmen (+ und −)')+`</svg>`;
   }
   /* Lage von Trafo und Dose, Draufsicht am Flurende der Akzentwand, maßstäblich */
   function psuPlan(p){
-    const q=p.q,e=p.el,W=q.segs[0].s1-q.segs[0].s0,x0=W-62,k=12,X=v=>(v-x0)*k+10,Y=o=>o*k+34;
+    const q=p.q,e=p.el,W=q.segs[0].s1-q.segs[0].s0,x0=W-72,k=10.3,X=v=>(v-x0)*k+10,Y=o=>o*k+34;
     const b=(a,c,o0,o1,f,st='#333')=>`<rect x="${X(a)}" y="${Y(o0)}" width="${(c-a)*k}" height="${(o1-o0)*k}" fill="${f}" stroke="${st}"/>`,T=(x,y,t,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" ${o}>${t}</text>`;
     const an=p.anchors.filter(a=>a.seg.id==='S1').map(a=>a.s-q.segs[0].s0).filter(v=>v>x0);
     return `<svg viewBox="0 0 800 ${Y(q.D)+46}" style="width:100%;min-width:560px;font-family:inherit" font-size="13" fill="#1d1d1b" role="img" aria-label="Lage des Trafos"><rect width="800" height="${Y(q.D)+46}" fill="#fff"/>`+
       `<rect x="0" y="8" width="${X(W)+44}" height="26" fill="#d9b9a2"/><rect x="${X(W)}" y="8" width="44" height="${Y(q.D)+4}" fill="#e3dfd5"/>`+T(330,26,'Akzentwand')+`<text x="${X(W)+27}" y="150" text-anchor="middle" transform="rotate(-90 ${X(W)+27} 150)">Wand am Flur</text>`+
       b(x0,q.segs[0].c1-q.segs[0].s0,GAP,q.pe,'#efe0c0')+b(x0,W-0.3,q.pe,q.D-PR.leg,'#f3f1ec')+b(x0,W-0.3,q.D-PR.leg,q.D,'#fbfaf6')+b(x0,W-1,q.led,q.led+2,'#f7c66b')+T(X(x0+15),Y(q.led+1)+5,'LED-Profil')+
-      b(e.psu[0],e.psu[1],e.psuO[0],e.psuO[1],'#55595d')+T(X((e.psu[0]+e.psu[1])/2),Y(5)+5,'Trafo 19,5 × 6,8','fill="#fff" font-weight="700"')+b(e.box[0],e.box[1],e.boxO[0],e.boxO[1],'#eceae4')+T(X((e.box[0]+e.box[1])/2),Y(5)+5,'Dose, Shelly','font-weight="700"')+
+      b(e.psu[0],e.psu[1],e.psuO[0],e.psuO[1],'#55595d')+T(X((e.psu[0]+e.psu[1])/2),Y(5)+5,'Platz für den Trafo: bis 30 × 7 × 5 cm','fill="#fff" font-weight="700"')+b(e.box[0],e.box[1],e.boxO[0],e.boxO[1],'#eceae4')+T(X((e.box[0]+e.box[1])/2),Y(5)+5,'Dose','font-weight="700"')+
       `<path d="M${X(W)+6} ${Y(5)} H${X(e.box[1])}" stroke="#7b4a21" stroke-width="5"/><path d="M${X(e.box[0])} ${Y(5)} H${X(e.psu[1])}" stroke="#222" stroke-width="5"/>`+
       `<path d="M${X(e.psu[0])} ${Y(6)} H${X(e.psu[0]-3)} V${Y(e.cabO)} H${X(x0)}" fill="none" stroke="#c0392b" stroke-width="4"/><path d="M${X(e.psu[0])} ${Y(6)+5} H${X(e.psu[0]-3)+5} V${Y(e.cabO)+5} H${X(x0)}" fill="none" stroke="#222" stroke-width="4"/>`+
       `<path d="M${X(e.psu[0]-3)-5} ${Y(e.cabO)} V${Y(q.led+1)}" stroke="#c0392b" stroke-width="2.5"/><path d="M${X(e.psu[0]-3)+6} ${Y(e.cabO)} V${Y(q.led+1)}" stroke="#222" stroke-width="2.5"/>`+
@@ -1647,7 +1646,7 @@ const ST=(function(){
     p.boards.forEach(b=>{L(b.seg,b.a,b.b,b.miter);if(b.joint[1])R(b.seg,b.b-0.05,b.b+0.05,q.D-0.05,q.D+0.01,z-bh,z,mat.joint,false);});
     // Trafo, 230-V-Dose, 24-V-Leitung (unter der Trägerplatte) und Klemmen
     const s1=q.lines[0], el=p.el, zu=z-CT/100;
-    R(s1,s1.s0+el.psu[0],s1.s0+el.psu[1],el.psuO[0],el.psuO[1],zu-0.04,zu,mat.psu);R(s1,s1.s0+el.box[0],s1.s0+el.box[1],el.boxO[0],el.boxO[1],zu-0.04,zu,mat.boxE);
+    R(s1,s1.s0+el.psu[0],s1.s0+el.psu[1],el.psuO[0],el.psuO[1],zu-0.05,zu,mat.psu);R(s1,s1.s0+el.box[0],s1.s0+el.box[1],el.boxO[0],el.boxO[1],zu-0.04,zu,mat.boxE);
     const cab=(sg,a,b)=>{R(sg,a,b,el.cabO-0.3,el.cabO,zu-0.004,zu,mat.plus,false);R(sg,a,b,el.cabO,el.cabO+0.3,zu-0.004,zu,mat.minus,false);};
     cab(s1,s1.s0+el.cabO,s1.s0+el.psu[0]);const fl=q.lines[1];cab(fl,fl.s0+el.cabO,q.segs[1].s1);cab(q.segs[2],q.segs[2].s0,q.segs[2].s0+el.k3);
     R(fl,q.segs[1].s1,q.segs[2].s0,q.D-2.6,q.D-2.2,zu-0.01,zu-0.006,mat.plus,false);
@@ -1709,7 +1708,7 @@ const ST=(function(){
       ['LED-Klammern nötig | bestellt',`<span class="${cls(clips<=ORDER.clips)}">${clips} | ${ORDER.clips}</span>`],
       ['LED-Streifen | Rollen à 5 m',`<span class="${cls(p.rollsUsed<=ORDER.rolls)}">${f1(p.el.strips.reduce((s,x)=>s+x.L,0))} cm, ${p.rollsUsed} von ${ORDER.rolls}</span>`],
       ['24-V-Leitung 2 × 1,5 mm² | Spannungsverlust',`ca. ${f1(p.el.len/100)} m | ${p.el.drop.toFixed(2).replace('.',',')} V (${f1(p.el.drop/24*100)} %)`],
-      ['Leistung LED (11 W/m) | Netzteil',`<span class="${cls(W<=0.8*ORDER.psu)}">${f1(W)} W | ${ORDER.psu} W</span>`],
+      ['Leistung LED (11 W/m) | neuer Trafo',`<span class="${cls(W<=0.85*ORDER.psu)}">${f1(W)} W | ${ORDER.psu} W</span>`],
       ['Unterkante Leiste über Fenster/Schiebetür',`${f1(q.z-S.boardH-winTop)} cm Luft (Oberkante ${f1(winTop)} cm)`],
       ['Lücke über dem Hochschrank (Schrank '+f1(KU.tallH*100)+' cm)',`<span>${f1(over)} cm (gemessen 15 cm oder wenige mm weniger): Leiste dort unten 8 mm kürzen</span>`],
       ['Stuckleisten à '+f1(S.maxLen)+' cm nötig | vorhanden',`<span class="${cls(p.rawBoards<=ORDER.boards)}">${p.rawBoards} | ${ORDER.boards}</span>`],
@@ -2695,7 +2694,7 @@ function renderPanelEG(){
    '<div id="stSl"></div><h4>Ergebnis</h4><table class="res" id="stOut"></table>'+
    '<h4>Zuschnitt</h4><table id="stCut"></table>'+
    '<h4>Strom: Schaltplan (vom Raum gesehen)</h4><div id="stWire" style="overflow-x:auto"></div><h4>Lage des Trafos (Draufsicht)</h4><div id="stPsu" style="overflow-x:auto"></div>'+
-   '<p class="note">Alle Streifen hängen parallel an einer 24-V-Leitung, keiner ist länger als 5 m. Jedes Stück behält ein Anschlusskabel der Rolle, Löten ist nicht nötig. Trafo und 230-V-Dose sitzen hinter der Leiste unten an der Trägerplatte und bleiben von unten erreichbar. Die drei Busch-Jäger-Taster bleiben. Der Eltako-Dimmer im Verteiler (EUD12NPN) wird umgangen, der Shelly 0/1-10V in der Dose dimmt den Trafo; ein Shelly i4 hinter einem Taster gibt ihm den Tastendruck per WLAN. 230 V nur durch eine Elektrofachkraft.</p>'+
+   '<p class="note">Alle Streifen hängen parallel an einer 24-V-Leitung, keiner ist länger als 5 m. Jedes Stück behält ein Anschlusskabel der Rolle, Löten ist nicht nötig. Trafo und 230-V-Dose sitzen hinter der Leiste unten an der Trägerplatte und bleiben von unten erreichbar. Die drei Busch-Jäger-Taster bleiben. Der Eltako-Dimmer im Verteiler (vermutlich EUD12NPN) bleibt ebenfalls. Neu ist nur der Trafo: 24 V, mindestens 150 W, dimmbar per Phasenabschnitt. Der alte PWM-200-24 und der Shelly werden hier nicht gebraucht. Vor der Montage mit dem Eltako testen. 230 V nur durch eine Elektrofachkraft.</p>'+
    '<h4>Vorhang</h4><table id="stCurt"></table>'+
    '<h4>Stöße und Betonschrauben</h4><ul class="note" id="stJoint"></ul>'+
    '<p class="note"><b>Befestigung:</b> Trägerplatte mit Betonschrauben 6 mm Senkkopf, ca. 60 mm lang, durch die vorgebohrte Platte (Durchsteckmontage), Bohrtiefe im Beton ca. 50 mm. Vor jedem Loch mit dem Ortungsgerät nach Leerrohren und Bewehrung suchen; bei Treffer 3 cm daneben. Schiene mit Senkkopf 3,5 × 16 mm in jedes 2. Loch, dazu die Endlöcher und beidseits jedes Verbinders. LED-Klammern mit 3 × 12 mm. Leiste durch den Fuß mit denselben Betonschrauben, 1 cm vor der Plattenkante; vorher anhalten, anzeichnen, abnehmen, bohren. Über dem Hochschrank ist kein Platz zum Bohren: dort Unterkante 8 mm kürzen und mit Montagekleber hochdrücken.</p>'+
