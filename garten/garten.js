@@ -6,6 +6,7 @@
 window.GartenModul = function (api) {
 'use strict';
 const THREE = window.THREE;
+const TH = window.TonnenHaus(THREE); // Mülltonnenhäuschen (garten/tonnenhaus.js)
 // ===== CORE (Geometrie, Pflanzen, Sichtachsen) — auch in Node testbar =====
 // Lokales Koordinatensystem (Meter):
 //   u = entlang der Hauslängsachse Richtung Nachbar (Südost), 0 = Außenkante Südost-Giebel
@@ -79,6 +80,13 @@ const CFG = {
     b1: { zaun: true, h: 0.9, mulch: true, tree: 'fireglow' },
     // Beet 3: Wiese mit rechteckigem Trampolin, teilweise versenkt. L × B = Sprungtuch-Außenmaß, matH = Höhe des Rahmens unversenkt
     b3: { on: true, size: '244', sink: 0.4, matH: 0.75, net: 1.8, du: 0.4 },                                     // Beet 1: Staketenzaun (Kastanie) und Rindenmulch
+    // Tonnenhaus im Beet B4 an der Straße. Lage: hof = nächster Punkt der Box bis Pflasterkante, str = bis Asphalt, rot = Drehung
+    // (0 = Öffnung zum Hof, 90 = zur Straße, −90 = zum Haus). Übrige Werte wie im Tonnenhaus-Planer.
+    tonne: { on: true, design: 'B', order: ['p240', 'p240', 'r240', 'b120'], mat: 'larch', handle: 'front', pullMode: 'swing', lidOpen: true, clear: 0.06,
+      wash: 'none', kipp: true, green: false, xray: true, masse: true, hof: 0.3, str: 0.4, rot: 0 },
+    // Bestand: Zaun der Schwiegereltern zur Straße. Er endet auf unserem Grund und bleibt, wie er ist (Lage und Höhe nach Fotos geschätzt).
+    // hof = Zaunende bis Pflasterkante, str = bis Asphalt
+    altzaun: { hof: 2.0, str: 1.3, h: 1.1 },
   },
   stair: {
     on: true,
@@ -759,6 +767,30 @@ function hofPoly() {
   const H = CFG.haus, F = garFrame();
   return [[H.u0, H.v1], [0.55, H.v1], [0.55, F.S[1]], F.S, F.E, [boundaryUAt(F.E[1]), F.E[1]], [0.71, 30.17], [-12.43, 30.64], [nwU(30.6), 30.6], [nwU(11.15), 11.15], [H.u0, 11.15]];
 }
+// ---- Tonnenhaus im Beet B4: Lage und Bestand am Straßenende ----
+const ASPHALT_V = 30.6; // Asphaltkante an der Straße
+function kerbB4() { // Pflasterkante des Beets B4: K = Punkt, e = Richtung Straße, b = ins Beet (Richtung Schwiegereltern)
+  const P = VP.beete.find(b => b.id === 'B4').pts, K = P[2], Q = P[3], L = Math.hypot(Q[0] - K[0], Q[1] - K[1]), e = [(Q[0] - K[0]) / L, (Q[1] - K[1]) / L];
+  const b = [-e[1], e[0]]; return { K, e, b, dist: (u, v) => (u - K[0]) * b[0] + (v - K[1]) * b[1] };
+}
+function altzaunGeo() { // Zaunende, Mast, Stein und die heutige Zaunlinie (Bauzaun) vom Zaunende bis hinter den Pavillon
+  const Z = CFG.vp.altzaun, F = kerbB4(), Pv = CFG.vp.pav, v = ASPHALT_V - Z.str, s = (v - F.K[1] - Z.hof * F.b[1]) / F.e[1];
+  const at = (a, c) => [F.K[0] + (s + a) * F.e[0] + (Z.hof + c) * F.b[0], F.K[1] + (s + a) * F.e[1] + (Z.hof + c) * F.b[1]];
+  return { end: at(0, 0), mast: at(0.5, -0.1), stein: at(0, -0.35), wall: [-18.8, 28.2], line: [[Pv.u + F.b[0] * Pv.r * 0.8, Pv.v + 0.8], at(0, 0)] };
+}
+function tonneGeo() { // Box in Gartenkoordinaten. P(x, z) = Punkt der Box (x nach rechts, z nach vorne), c = Mitte
+  const S = CFG.vp.tonne, G = TH.geo(S), F = kerbB4(), th = Math.atan2(F.e[1], F.e[0]) + S.rot * Math.PI / 180, X = [Math.cos(th), Math.sin(th)], Z = [X[1], -X[0]];
+  const off = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [X[0] * a * G.W / 2 + Z[0] * b * G.D / 2, X[1] * a * G.W / 2 + Z[1] * b * G.D / 2]);
+  const tc = S.hof - Math.min(...off.map(o => o[0] * F.b[0] + o[1] * F.b[1])), vc = ASPHALT_V - S.str - Math.max(...off.map(o => o[1]));
+  const s = (vc - F.K[1] - tc * F.b[1]) / F.e[1], c = [F.K[0] + s * F.e[0] + tc * F.b[0], vc], P = (x, z) => [c[0] + X[0] * x + Z[0] * z, c[1] + X[1] * x + Z[1] * z];
+  const R = TH.washRect(S, G), rect = ([x0, x1, z0, z1]) => [P(x0, z1), P(x1, z1), P(x1, z0), P(x0, z0)];
+  return { S, G, F, th, c, P, X, Z, off, rect, pts: rect([-G.W / 2, G.W / 2, -G.D / 2, G.D / 2]), wash: R && rect(R), washR: R };
+}
+function tonneMove(u, v) { // Mitte der Box setzen (Ziehen im Modell) und in Abstände umrechnen
+  const T = tonneGeo(), S = CFG.vp.tonne, r = (x) => Math.round(x * 20) / 20;
+  S.hof = Math.max(-3, Math.min(5, r(T.F.dist(u, v) + Math.min(...T.off.map(o => o[0] * T.F.b[0] + o[1] * T.F.b[1])))));
+  S.str = Math.max(-1, Math.min(12, r(ASPHALT_V - v - Math.max(...T.off.map(o => o[1])))));
+}
 function polyArea(P) { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(a) / 2; }
 const ZAUN = {
   bau: { name: 'Bauzaun (heute)', k: 6, h: 2.0, note: 'Gitter, teils mit kaputten Schilfmatten. Im Modell rund 30 % blickdicht.' },
@@ -838,6 +870,8 @@ function vpCrowns() {
   out.push({ cr: { shape: 'cyl', c: [P.u, P.v], r: P.r, h0: 0, h1: 2.9 }, k: 80 });
   { const Q = VP.podest, h = podestTop() + Q.screenH; opaque([Q.u0 - 0.1, Q.v0 - 0.1, 0], [Q.u0 - 0.02, Q.v1 + Q.steps * Q.stepD, h]); opaque([Q.u0 - 0.1, Q.v0 - 0.1, 0], [Q.u1, Q.v0 - 0.02, h]); }
   opaque([-26.5, 23.0, 0], [-18.8, 28.2, 4.0]);
+  if (CFG.vp.tonne.on) { const T = tonneGeo(), G = T.G, r = Math.min(G.W, G.D) / 2, a = G.W / 2 - r, n = Math.max(1, Math.ceil(2 * a / r)); // Box als Reihe von Säulen (beliebige Drehung)
+    if (G.isD || CFG.vp.tonne.design !== 'C') for (let i = 0; i <= n; i++) out.push({ cr: { shape: 'cyl', c: T.P(-a + 2 * a * i / n, 0), r, h0: 0, h1: G.H }, k: 80 }); }
   if (CFG.vp.car) { const C = VP.car; opaque([C.u - C.B / 2, C.v - C.L / 2, 0.2], [C.u + C.B / 2, C.v + C.L / 2, 1.0]); opaque([C.u - C.B / 2 + 0.1, C.v - 1.2, 1.0], [C.u + C.B / 2 - 0.1, C.v + 1.4, 1.55], 4); }
   if (CFG.vp.cars) for (const c of spCars()) { // gedrehtes Auto als umschließender Kasten (Drehung nur ca. 2°)
     const ext = (l, b) => [Math.abs(c.e[0]) * l + Math.abs(c.e[1]) * b, Math.abs(c.e[1]) * l + Math.abs(c.e[0]) * b];
@@ -869,6 +903,7 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <button role="tab" id="t-cov" aria-selected="true" aria-controls="p-cov">Sichtschutz</button>
       <button role="tab" id="t-pl" aria-selected="false" aria-controls="p-pl">Pflanzen</button>
       <button role="tab" id="t-vp" aria-selected="false" aria-controls="p-vp">Straßenseite</button>
+      <button role="tab" id="t-to" aria-selected="false" aria-controls="p-to">Tonnenhaus</button>
       <button role="tab" id="t-ga" aria-selected="false" aria-controls="p-ga">Garage</button>
       <button role="tab" id="t-st" aria-selected="false" aria-controls="p-st">Treppe</button>
       <button role="tab" id="t-sa" aria-selected="false" aria-controls="p-sa">Sauna</button>
@@ -980,6 +1015,46 @@ const PANEL_HTML = `<h2 class="gtitle">Garten · Sichtschutz und Bachseite</h2>
       <div><h3>Bestand und Flächen</h3></div>
       <div class="tablewrap"><table id="vpAreas"></table></div>
       <ul class="tight small" id="vpNotes"></ul>
+    </section>
+
+    <section class="tabpane" id="p-to" role="tabpanel" aria-labelledby="t-to" hidden>
+      <div class="vdesc">
+        <h2>Tonnenhaus im Beet an der Straße</h2>
+        <p class="small muted">Häuschen aus dem Tonnenhaus-Planer, dort wo heute Paletten und Holz liegen. Im Modell ziehen verschiebt es, ein Fach antippen öffnet es (öffnen → Tonne raus → zu).</p>
+        <div class="row"><button class="btn" id="toV1">Vom Hof</button><button class="btn" id="toV2">Von der Straße</button><button class="btn" id="toV3">Von oben</button><label class="small"><input type="checkbox" id="to-on" style="accent-color:var(--accent)"> Zeigen</label></div>
+        <div class="row"><button class="btn" id="toOpen">Alle öffnen</button><button class="btn" id="toOut">Tonnen raus</button><button class="btn" id="toShut">Alles zu</button></div>
+      </div>
+      <div class="vdesc">
+        <h3>Lage</h3>
+        <div class="row"><span class="glbl" id="toDirLbl">Öffnung</span><div class="seg" role="group" aria-labelledby="toDirLbl" id="toDir"></div></div>
+        <div class="editor" id="toPos"></div>
+        <div class="row"><button class="btn" id="toReset">Lage zurücksetzen</button></div>
+        <ul class="tight small checks" id="toChecks" style="list-style:none;padding:0"></ul>
+      </div>
+      <div class="vdesc">
+        <h3>Bauart</h3>
+        <div class="ctl"><select id="to-design" aria-label="Bauart"></select></div>
+        <p class="small muted" id="toDesc"></p>
+        <div class="row">
+          <div class="ctl"><label for="to-mat" class="glbl">Material</label><select id="to-mat"></select></div>
+          <div class="ctl"><label for="to-handle" class="glbl">Tonnengriff</label><select id="to-handle"><option value="front">vorne</option><option value="back">hinten</option></select></div>
+          <div class="ctl" id="toPullW"><label for="to-pullMode" class="glbl">Podest</label><select id="to-pullMode"><option value="swing">Drehtür</option><option value="slide">Schublade</option></select></div>
+          <div class="ctl"><label for="to-wash" class="glbl">Waschplatz</label><select id="to-wash"><option value="none">ohne</option><option value="left">links</option><option value="right">rechts</option></select></div>
+        </div>
+        <div class="editor"><div class="field full"><label for="to-clear" class="glbl">Luft je Seite neben der Tonne</label><input type="range" id="to-clear" min="0.03" max="0.12" step="0.01"><span class="val" id="to-clear-v"></span></div></div>
+        <div class="row" id="toChk"></div>
+      </div>
+      <div class="vdesc">
+        <h3 id="toBinsH">Tonnen von links nach rechts</h3>
+        <div class="plist" id="toBins"></div>
+        <div class="row" id="toAdds"></div>
+      </div>
+      <div class="vdesc"><h3>Maße</h3><div class="tablewrap"><table id="toTab"></table></div></div>
+      <div class="vdesc">
+        <h3>Zaun der Schwiegereltern (Bestand)</h3>
+        <p class="small muted">Er endet auf unserem Grund und bleibt, wie er ist. Die Grenze aus dem Kataster liegt weiter drüben (rot gestrichelt). Das Zaunende ist aus den Fotos geschätzt: bitte nachmessen und hier eintragen, die Prüfungen oben rechnen damit.</p>
+        <div class="editor" id="toZaun"></div>
+      </div>
     </section>
 
     <section class="tabpane" id="p-ga" role="tabpanel" aria-labelledby="t-ga" hidden>
@@ -1249,6 +1324,10 @@ function load() {
       if ([2.3, 2.5, 2.7, 2.9].includes(s.vp.spW)) CFG.vp.spW = s.vp.spW;
       if (s.vp.spN === 2 || s.vp.spN === 3) CFG.vp.spN = s.vp.spN;
       if (s.vp.b3) { const t = s.vp.b3; if (typeof t.on === 'boolean') CFG.vp.b3.on = t.on; if (TRAMP[t.size]) CFG.vp.b3.size = t.size; for (const f of ['sink', 'du']) if (isFinite(t[f])) CFG.vp.b3[f] = t[f]; }
+      if (s.vp.altzaun) for (const f of ['hof', 'str', 'h']) if (typeof s.vp.altzaun[f] === 'number' && isFinite(s.vp.altzaun[f])) CFG.vp.altzaun[f] = s.vp.altzaun[f];
+      if (s.vp.tonne && typeof s.vp.tonne === 'object') { const t = s.vp.tonne, C = CFG.vp.tonne, ok = { design: Object.keys(TH.DESIGNS), mat: Object.keys(TH.MATS), handle: ['front', 'back'], pullMode: ['swing', 'slide'], wash: ['none', 'left', 'right'] };
+        for (const [f, x] of Object.entries(t)) if (f in C && f !== 'order' && typeof x === typeof C[f] && (typeof x !== 'number' || isFinite(x)) && (!ok[f] || ok[f].includes(x))) C[f] = x;
+        if (Array.isArray(t.order)) { const o = t.order.filter(k => TH.BINS[k]).slice(0, 6); if (o.length) C.order = o; } }
       if (s.vp.b1 && B1_TREES[s.vp.b1.tree]) CFG.vp.b1.tree = s.vp.b1.tree; else ST.b1Migrate = true;
       if (s.vp.b1) for (const f of ['zaun', 'mulch']) if (typeof s.vp.b1[f] === 'boolean') CFG.vp.b1[f] = s.vp.b1[f];
     }
@@ -2619,6 +2698,8 @@ function driveObstacles() {
   { const [vu, vv] = VP.verteiler; poly('Verteilerkasten', [[vu - 0.45, vv - 0.22], [vu + 0.45, vv - 0.22], [vu + 0.45, vv + 0.22], [vu - 0.45, vv + 0.22]], true); }
   { const Z = CFG.vp.zaun; for (let v = Math.max(Z.v0, 9); v < Z.v1 - 1e-6; v += 2) { const v1 = Math.min(Z.v1, v + 2); line('Zaun NW', [[nwU(v) + Z.off, v], [nwU((v + v1) / 2) + Z.off, (v + v1) / 2], [nwU(v1) + Z.off, v1]], true); } }
   line('Grenze SO', [[boundaryUAt(F.E[1]), F.E[1]], [0.71, 30.17]], true);
+  { const A = altzaunGeo(), [mu, mv] = A.mast; line('Zaun der Schwiegereltern', [A.wall, A.end], true); poly('Mast', [[mu - 0.08, mv - 0.08], [mu + 0.08, mv - 0.08], [mu + 0.08, mv + 0.08], [mu - 0.08, mv + 0.08]], true); }
+  if (CFG.vp.tonne.on) { const T = tonneGeo(); poly('Tonnenhaus', T.pts, true); if (T.wash && CFG.vp.tonne.kipp) poly('Waschplatz', T.wash, true); }
   if (CFG.vp.cp.typ) for (const [a, b] of carportGeo().posts) { const c = F.P(a, b); poly('Carport-Pfosten', [[c[0] - 0.06, c[1] - 0.06], [c[0] + 0.06, c[1] - 0.06], [c[0] + 0.06, c[1] + 0.06], [c[0] - 0.06, c[1] + 0.06]], true); }
   if (CFG.vp.cars) { const T = CAR_TYPES[CFG.vp.carType] || CAR_TYPES.kombi; for (const c of spCars()) {
     const f = c.e, l = c.c, a = T.L / 2, b = T.B / 2 + T.mir;
@@ -2710,7 +2791,7 @@ function planDrive(mode) { // 'vor' / 'rueck' = einparken; 'ausV' / 'ausR' = aus
 const DRIVE_MAT = { f: new THREE.LineBasicMaterial({ color: 0x2e7d4f, transparent: true, opacity: 0.55 }), r: new THREE.LineBasicMaterial({ color: 0xc0602a, transparent: true, opacity: 0.6 }) };
 const MY_T = { B: MY.B, mir: (MY.Bm - MY.B) / 2, L: MY.L, H: MY.H, df: 1.1, dr: 0.9 };
 const DRIVE_CACHE = new Map();
-function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav, CFG.ga]); }
+function driveKey(mode) { return JSON.stringify([mode, CFG.vp.cp.typ, CFG.vp.spN, CFG.vp.spW, CFG.vp.carType, CFG.vp.cars, CFG.vp.garage, CFG.vp.zaun, CFG.vp.pav, CFG.ga, CFG.vp.altzaun, CFG.vp.tonne.on && tonneGeo().pts, CFG.vp.tonne.wash, CFG.vp.tonne.kipp]); }
 function driveEval(pts, ob) { // kleinste echte Abstände je Hindernis (Wände/Autos/Zaun mit Spiegeln, Beete/Kanten mit Karosserie)
   const best = new Map();
   for (let i = 0; i < pts.length; i += 2) { const q = pts[i], rt = carRect(q.x, q.y, q.th, MY.Bm / 2), rl = carRect(q.x, q.y, q.th, MY.B / 2);
@@ -2936,6 +3017,45 @@ function buildVorplatz() {
   { const [vu, vv] = VP.verteiler; g.add(box(vu - 0.45, vu + 0.45, vv - 0.22, vv + 0.22, 0, 1.3, MAT.foot)); }
   req();
 }
+// ---------- Tonnenhaus und Bestand am Straßenende ----------
+const toGrp = new THREE.Group(); root.add(toGrp);
+let TO = null, toRun = false, toLast = 0; // TO = gebaute Box, toRun = Klappen oder Tonnen bewegen sich
+const TO_LINE = new THREE.LineBasicMaterial({ color: 0x1f5a47 }), TO_DASH = new THREE.LineDashedMaterial({ color: 0x3d6d8c, dashSize: 0.3, gapSize: 0.18 });
+const TO_ZONE = new THREE.MeshBasicMaterial({ color: 0x2d6a55, transparent: true, opacity: 0.16, depthWrite: false });
+function buildAltzaun(g) { // Holzzaun zur Straße bis zum Mast, Stein daneben (Fotos)
+  const A = altzaunGeo(), H = CFG.vp.altzaun.h, a = A.wall, b = A.end, du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv), ang = Math.atan2(dv, du), at = (t) => [a[0] + du * t / L, a[1] + dv * t / L];
+  const bar = (h, hh, d, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(L, hh, d), mat), [u, v] = at(L / 2); m.position.copy(W(u, h, v)); m.rotation.y = ang; m.castShadow = true; g.add(m); };
+  bar(H - 0.08, 0.14, 0.05, MAT.woodNb); bar(0.62 * H, 0.1, 0.04, MAT.woodNb); bar(0.25, 0.1, 0.04, MAT.woodNb);
+  const n = Math.max(1, Math.round(L / 0.13)), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 0.62 * H - 0.05, 0.03), MAT.woodNb, n), M = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { const [u, v] = at((i + 0.5) * L / n); M.makeRotationY(ang); M.setPosition(W(u, 0.05 + (0.62 * H - 0.05) / 2, v)); im.setMatrixAt(i, M); }
+  im.castShadow = true; im.frustumCulled = false; g.add(im);
+  const np = Math.max(1, Math.round(L / 2)); for (let i = 0; i <= np; i++) { const [u, v] = at(L * i / np); g.add(box(u - 0.06, u + 0.06, v - 0.06, v + 0.06, 0, H + 0.08, MAT.woodNb)); }
+  g.add(cyl(A.mast[0], A.mast[1], 0.07, 0, 6, MAT.galv, 12)); g.add(box(A.stein[0] - 0.1, A.stein[0] + 0.1, A.stein[1] - 0.1, A.stein[1] + 0.1, 0, 0.22, MAT.granite));
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(A.line.map(([u, v]) => W(u, 0.05, v))), TO_DASH); l.computeLineDistances(); g.add(l);
+  const m = label('heutige Zaunlinie', { size: 0.26, bg: 'rgba(61,109,140,0.92)' }), q = A.line; m.position.copy(W(q[0][0] * 0.55 + q[1][0] * 0.45, 0.3, q[0][1] * 0.55 + q[1][1] * 0.45)); g.add(m);
+}
+function buildTonne() {
+  clearGroup(toGrp); buildAltzaun(toGrp); WALK_OB = null;
+  const S = CFG.vp.tonne; if (!S.on) { TO = null; toRun = false; applyLabels(); req(); return; }
+  const T = tonneGeo(), G = T.G; TO = TH.build(clone(S), TO); TO.root.position.copy(W(T.c[0], 0, T.c[1])); TO.root.rotation.y = T.th; toGrp.add(TO.root);
+  toRun = true; toLast = 0;
+  if (S.masse) {
+    const line = (a, b, txt, h = 0.06) => { toGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([W(a[0], h, a[1]), W(b[0], h, b[1])]), TO_LINE)); const l = label(txt, { size: 0.24, bg: 'rgba(31,90,71,0.92)' }); l.position.copy(W((a[0] + b[0]) / 2, h + 0.16, (a[1] + b[1]) / 2)); toGrp.add(l); };
+    const m2 = (x) => fmt(x, 2) + ' m', near = (f) => T.pts.reduce((a, b) => f(b) < f(a) ? b : a), F = T.F;
+    if (Math.abs(S.hof) > 0.04) { const p = near(q => F.dist(q[0], q[1])); line(p, [p[0] - F.b[0] * S.hof, p[1] - F.b[1] * S.hof], m2(S.hof)); }
+    if (Math.abs(S.str) > 0.04) { const p = near(q => -q[1]); line(p, [p[0], ASPHALT_V], m2(S.str)); }
+    const zone = new THREE.Mesh(new THREE.BoxGeometry(G.W, 0.004, 1.4), TO_ZONE); // Rangierfläche vor der Öffnung
+    { const c = T.P(0, G.D / 2 + 0.7); zone.position.copy(W(c[0], 0.045, c[1])); zone.rotation.y = T.th; toGrp.add(zone); }
+    const l = label(`Tonnenhaus ${fmt(G.W, 2)} × ${fmt(G.D, 2)} m, ${fmt(G.H, 2)} m hoch`, { size: 0.3, bg: 'rgba(31,90,71,0.92)' }); l.position.copy(W(T.c[0], G.H + 0.45, T.c[1])); toGrp.add(l);
+  }
+  applyLabels(); req();
+}
+function toStep(now) { // Klappen, Türen und Tonnen bewegen
+  if (!toRun || !TO) return false;
+  const dt = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : toLast ? Math.min(0.05, (now - toLast) / 1000) : 0.016; toLast = now;
+  toRun = TH.step(TO, dt); if (!toRun) toLast = 0; return true;
+}
+function toCmd(f) { if (!TO) return; f(TO); toRun = true; toLast = 0; req(); renderToBins(); }
 // ---------- Straßenseite: Bodentextur ----------
 function drawVorplatz(c, X, Y, poly, winter) {
   const P = GA.px, H = CFG.haus, GF = garFrame(), R = rng(23);
@@ -3215,6 +3335,9 @@ const VIEWS = [
   { id: 'nbNW', name: 'Vom Garten NW' },
   { id: 'hof', name: 'Von der Einfahrt' },
   { id: 'bad', name: 'Blick aus dem Bad' },
+  { id: 'tonne', name: 'Tonnenhaus' },
+  { id: 'tonneStr', name: 'Tonnenhaus von der Straße' },
+  { id: 'tonneTop', name: 'Tonnenhaus von oben' },
   { id: 'beet1', name: 'Beet 1' },
   { id: 'beet3', name: 'Trampolin' },
 ];
@@ -3247,6 +3370,9 @@ function viewPose(id) {
   if (id === 'park') { const cs = spCars(), m = cs[1], e = m.e, c = m.c; return { pos: W(m.u + e[0] * 7.5 + c[0] * 2.5, 6.5, m.v + e[1] * 7.5 + c[1] * 2.5), tgt: W(m.u - c[0] * 0.3, 0.6, m.v - e[1] * 0.3), fov: 50 }; }
   if (id === 'laub') return { pos: W(-6.0, H.floor0 + 2.74 + CFG.eyeStand, 10.95), tgt: W(-15.5, 1.6, 17.5), fov: 66 };
   if (id === 'bad') return { pos: W(-8.84, H.floor0 + CFG.eyeStand, H.v1 - 0.6), tgt: W(-8.84, 1.5, 16), fov: 70 };
+  if (id === 'tonne') return { pos: W(-5.2, 3.6, 25.6), tgt: W(-12.0, 0.6, 28.4), fov: 48 };
+  if (id === 'tonneStr') return { pos: W(-10.6, 1.7, 35.2), tgt: W(-12.2, 0.9, 27.5), fov: 62 };
+  if (id === 'tonneTop') return { pos: W(-12.2, 24, 26.95), tgt: W(-12.2, 0, 27), fov: 28 };
   if (id === 'beet3') return { pos: W(-4.6, 7.5, 13.0), tgt: W(-1.4, 0.2, 12.4), fov: 50 };
   if (id === 'beet1') return { pos: W(-12.5, 3.4, 18.5), tgt: W(-9.0, 0.9, 12.0), fov: 55 };
   if (id === 'hof') return { pos: W(-6.5, 1.65, 29.2), tgt: W(-10, 1.6, 12), fov: 62 };
@@ -3317,6 +3443,13 @@ canvas.addEventListener('pointerdown', (e) => {
     const q = gaLocal(gp); drag = { bench: true, off: [CFG.ga.wbX - q[0], CFG.ga.wbB - q[1]], moved: false, t: 0 };
     canvas.setPointerCapture(e.pointerId); return;
   }
+  if (ST.tab === 't-to' && TO) {
+    const hit = ray.intersectObject(TO.root, true).find(h => h.object.type !== 'Sprite'), gp = hit && groundAt();
+    if (gp) {
+      e.stopImmediatePropagation(); e.preventDefault(); const T = tonneGeo();
+      drag = { tonne: true, off: [T.c[0] - gp.x, T.c[1] + gp.z], ci: hit.object.userData.ci, moved: false, t: 0 }; canvas.setPointerCapture(e.pointerId); return;
+    }
+  }
   const hits = ray.intersectObjects(plantGrp.children, true).filter(h => h.object.type !== 'Sprite');
   if (!hits.length) return;
   let o = hits[0].object; while (o && !o.userData.pid) o = o.parent;
@@ -3331,6 +3464,11 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   pick(e); const gp = groundAt(); if (!gp) return;
+  if (drag.tonne) {
+    if (!drag.moved && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return; // noch ein Antippen
+    drag.moved = true; tonneMove(gp.x + drag.off[0], -gp.z + drag.off[1]);
+    const now = performance.now(); if (now - drag.t > 60) { drag.t = now; buildTonne(); renderToPos(); } return;
+  }
   if (drag.bench) { const q = gaLocal(gp), C = CFG.ga, nx = Math.round((q[0] + drag.off[0]) * 20) / 20, nb = Math.round((q[1] + drag.off[1]) * 20) / 20;
     if (Math.abs(nx - C.wbX) < 1e-6 && Math.abs(nb - C.wbB) < 1e-6) return;
     C.wbX = Math.max(0.3, Math.min(5.4, nx)); C.wbB = Math.max(0.3, Math.min(6.0, nb)); drag.moved = true;
@@ -3344,6 +3482,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 const endDrag = (e) => {
   if (!active()) { drag = null; down = null; return; }
+  if (drag && drag.tonne) { const d = drag; drag = null; down = null; if (d.moved) { toChanged(); renderToPos(); } else if (d.ci !== undefined) toCmd(T => TH.cycle(T, d.ci)); return; }
   if (drag && drag.bench) { const moved = drag.moved; drag = null; if (moved) { renderGaFields(); gaChanged(); } return; }
   if (drag) {
     const moved = drag.moved; drag = null;
@@ -3917,6 +4056,92 @@ function renderAssumeVP() {
     set(Math.max(mn, Math.min(mx, x))); e.target.value = g().toFixed(2); rebuildVP(); save();
   };
 }
+// ---------- Tab Tonnenhaus ----------
+const f2 = (x) => fmt(x, 2), TO_CHK = [['lidOpen', 'Tonnendeckel in der Box offen'], ['kipp', 'Kippbock am Waschplatz'], ['green', 'Gründach'], ['xray', 'Blick ins Häuschen'], ['masse', 'Maße im Modell']];
+const TO_POS = [['to-hof', 'Box bis Pflasterkante', -1, 3, 0.05, 'hof', ' m'], ['to-str', 'Box bis Asphalt', 0, 11, 0.05, 'str', ' m'], ['to-rot', 'Drehung (0° = Öffnung zum Hof)', -180, 180, 1, 'rot', '°']];
+const TO_ZAUN = [['tz-hof', 'Zaunende bis Pflasterkante', 0.5, 5.5, 0.05, 'hof'], ['tz-str', 'Zaunende bis Asphalt', 0, 4, 0.05, 'str'], ['tz-h', 'Höhe', 0.6, 2, 0.05, 'h']];
+let toDeb = 0;
+function toChanged() { // nach jeder Änderung: neu bauen, prüfen, speichern; Fahrweg und Blickachsen verzögert
+  buildTonne(); renderToInfo(); save(); clearTimeout(toDeb);
+  toDeb = setTimeout(() => { if (DRIVE.mode) buildVorplatz(); rebuildSight(); applyLabels(); }, 300);
+}
+function renderToPos() { // Regler an die aktuelle Lage anpassen, ohne sie neu zu erzeugen
+  const S = CFG.vp.tonne; for (const [id, , , , st, f, un] of TO_POS) { $(id).value = String(S[f]); $(id + '-v').textContent = (st < 1 ? f2(S[f]) : S[f]) + un; }
+  $('toDir').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((+b.dataset.r - S.rot) % 360 === 0)));
+  renderToInfo();
+}
+function polyGap(A, B, closedB = true) { // Abstand zweier Umrisse, 0 bei Überschneidung
+  if (A.some(p => closedB && inPoly(p[0], p[1], B)) || B.some(p => inPoly(p[0], p[1], A))) return 0;
+  let m = Infinity; for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length - (closedB ? 0 : 1); j++) m = Math.min(m, segDist(A[i], A[(i + 1) % A.length], B[j], B[(j + 1) % B.length])); return m;
+}
+function tonneChecks() {
+  const T = tonneGeo(), { S, G, F } = T, A = altzaunGeo(), out = [], add = (l, t) => out.push([l, t]), all = T.wash ? T.pts.concat(T.wash) : T.pts, parts = T.wash ? [T.pts, T.wash] : [T.pts];
+  const gap = (B, c) => Math.min(...parts.map(p => polyGap(p, B, c))), sq = ([u, v], r) => [[u - r, v - r], [u + r, v - r], [u + r, v + r], [u - r, v + r]];
+  // Beet: Pflasterkante, Asphalt
+  const dK = Math.min(...T.pts.map(p => F.dist(p[0], p[1]))), dA = Math.min(...all.map(p => ASPHALT_V - p[1]));
+  if (dK < -0.005) add('warn', `Die Box steht ${f2(-dK)} m auf dem Hofpflaster statt im Beet.`); else add('ok', `Steht ganz im Beet, ${f2(dK)} m hinter der Pflasterkante.`);
+  if (dA < -0.005) add('bad', `Ragt ${f2(-dA)} m auf den Asphalt der Straße.`);
+  // heutige Zaunlinie, Zaun, Mast, Stein, Pavillon
+  const [q, z] = A.line, L = Math.hypot(z[0] - q[0], z[1] - q[1]), side = (p) => ((p[0] - q[0]) * (z[1] - q[1]) - (p[1] - q[1]) * (z[0] - q[0])) / L, dZ = Math.min(...all.map(side));
+  if (dZ < -0.005) add('bad', `Steht ${f2(-dZ)} m über der heutigen Zaunlinie zu den Schwiegereltern.`); else add('ok', `${f2(dZ)} m Platz bis zur heutigen Zaunlinie.`);
+  for (const [n, g] of [['Zaun der Schwiegereltern', gap([A.wall, A.end], false)], ['Mast', gap(sq(A.mast, 0.07))], ['Stein neben dem Mast', gap(sq(A.stein, 0.1))], ['Pavillon', gap(Array.from({ length: 8 }, (_, i) => [CFG.vp.pav.u + CFG.vp.pav.r * Math.cos(i * Math.PI / 4), CFG.vp.pav.v + CFG.vp.pav.r * Math.sin(i * Math.PI / 4)]))]])
+    if (g < 0.005) add('bad', `Kollidiert: ${n}.`); else if (g < 0.1) add('warn', `Nur ${Math.round(g * 100)} cm bis: ${n}.`);
+  // Platz vor der Öffnung
+  const zone = T.rect([-G.W / 2, G.W / 2, G.D / 2, G.D / 2 + 1.4]), zg = (B, c) => polyGap(zone, B, c), blocked = [];
+  if (zg([A.wall, A.end], false) < 0.005 || zone.some(p => side(p) < 0)) blocked.push('Zaun der Schwiegereltern'); if (zg(sq(A.mast, 0.07)) < 0.005) blocked.push('Mast');
+  if (Math.max(...zone.map(p => p[1])) > ASPHALT_V + 0.05) blocked.push('Straße');
+  if (blocked.length) add('warn', `Die 1,40 m Rangierfläche vor der Öffnung stößt an: ${blocked.join(', ')}.`); else add('ok', 'Vor der Öffnung sind 1,40 m zum Rangieren frei.');
+  const inHof = Math.max(0, ...[-1, 1].map(s => -F.dist(...T.P(s * G.W / 2, G.D / 2 + G.reach)))); if (inHof > 0.02) add('ok', `Geöffnet ragt sie bis zu ${f2(inHof)} m in den Hof.`);
+  // Durchfahrt
+  const lane = Math.min(...stellplaetze().map(sp => gap(sp.pts))); add(lane >= 3 ? 'ok' : 'warn', `Durchfahrt zwischen Box und Stellplätzen: ${f2(lane)} m.`);
+  if (dA < 3 && G.H > 0.8) add('warn', `${f2(G.H)} m hoch und ${f2(Math.max(0, dA))} m von der Straße: Beim Ausfahren den Blick nach links prüfen (Ansicht „Von der Einfahrt“).`);
+  const pl = ST.plants.filter(p => parts.some(P => inPoly(p.u, p.v, P))).map(p => SPECIES[p.sp].name); if (pl.length) add('warn', `Pflanzen im Weg: ${pl.join(', ')}.`);
+  return { T, out, lane, dK, dA, dZ };
+}
+function renderToInfo() {
+  const { T, out, dK } = tonneChecks(), { S, G } = T, row = (a, b) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`, ic = { ok: '✓', warn: '!', bad: '✕' };
+  $('toChecks').innerHTML = S.on ? out.map(([l, t]) => `<li class="${l}">${ic[l]} <span style="color:var(--text)">${t}</span></li>`).join('') : '<li>Ausgeblendet.</li>';
+  const bw = altzaunGeo(), F = T.F, K = F.K, bed = [K, VP.beete.find(b => b.id === 'B4').pts[3], bw.end, bw.line[0]], depth = Math.max(...T.pts.map(p => F.dist(p[0], p[1])));
+  $('toTab').innerHTML = row('Grundfläche Box (B × T)', `${f2(G.W)} × ${f2(G.D)} m`) + row('Höhe', f2(G.H) + ' m') + row(S.design === 'E' ? 'Einwurf (Mitte, gekippt)' : 'Einwurfhöhe', f2(G.throwH) + ' m')
+    + (G.ws ? row('Breite mit Waschplatz', f2(G.W + TH.WASH_W + 0.02) + ' m') : '') + row('Offen vor der Front', f2(G.reach) + ' m') + row('Hinterkante ab Pflasterkante', f2(depth) + ' m')
+    + row('Beet von der Pflasterkante bis zur heutigen Zaunlinie (geschätzt)', `${f2(CFG.vp.altzaun.hof)} m tief am Zaunende, ca. ${fmt(polyArea(bed), 0)} m²`)
+    + row('Fachbreiten', G.cws.map(c => Math.round(c * 100)).join(' · ') + ' cm');
+}
+function renderToBins() {
+  const S = CFG.vp.tonne, G = TH.geo(S), hex = (c) => '#' + c.toString(16).padStart(6, '0'), c = (i) => TO && TO.comps[i], st = (i) => !c(i) ? '' : c(i).tOut || (S.design === 'F' && c(i).tOpen) ? ' · draußen' : c(i).tOpen ? ' · offen' : '';
+  $('toBinsH').textContent = G.isD ? 'Tonnen reihum auf dem Drehteller' : 'Tonnen von links nach rechts';
+  $('toBins').innerHTML = S.order.map((k, i) => { const b = TH.BINS[k]; return `<div class="row" style="flex-wrap:nowrap"><span style="flex:none;width:14px;height:14px;border-radius:3px;background:${hex(b.body)}"></span><span style="flex:1;min-width:0"><b>${b.name}</b> ${b.vol} L<span class="small muted">${st(i)}</span></span>`
+    + `<button class="btn" data-mv="${i}" data-d="-1" aria-label="${b.name} nach links" ${i ? '' : 'disabled'}>←</button><button class="btn" data-mv="${i}" data-d="1" aria-label="${b.name} nach rechts" ${i < S.order.length - 1 ? '' : 'disabled'}>→</button><button class="btn" data-rm="${i}" aria-label="${b.name} entfernen" ${S.order.length > 1 ? '' : 'disabled'}>×</button></div>`; }).join('');
+  const done = () => { TO = null; toChanged(); renderToBins(); };
+  $('toBins').querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d, o = S.order; [o[i], o[j]] = [o[j], o[i]]; done(); });
+  $('toBins').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.order.splice(+b.dataset.rm, 1); done(); });
+  $('toAdds').innerHTML = Object.entries(TH.BINS).map(([k, b]) => `<button class="btn" data-add="${k}" ${S.order.length >= 6 ? 'disabled' : ''}>+ ${b.name} ${b.vol} L</button>`).join('');
+  $('toAdds').querySelectorAll('button').forEach(b => b.onclick = () => { if (S.order.length < 6) S.order.push(b.dataset.add); done(); });
+}
+function renderToOpts() {
+  const S = CFG.vp.tonne, roof = S.design === 'C' || S.design === 'D', off = { lidOpen: !TH.handleFront(S), kipp: S.wash === 'none', green: !roof, xray: S.design !== 'D' };
+  $('to-on').checked = S.on; for (const f of ['design', 'mat', 'pullMode', 'wash']) $('to-' + f).value = S[f];
+  $('to-handle').value = TH.handleFront(S) ? 'front' : 'back'; $('to-handle').disabled = S.design === 'D' || S.design === 'E'; $('toPullW').hidden = S.design !== 'F';
+  $('toDesc').textContent = TH.DESIGNS[S.design].text; $('to-clear').value = String(S.clear); $('to-clear-v').textContent = Math.round(S.clear * 100) + ' cm';
+  $('toChk').innerHTML = TO_CHK.filter(([f]) => !off[f]).map(([f, t]) => `<label class="small"><input type="checkbox" id="to-${f}" style="accent-color:var(--accent)" ${S[f] ? 'checked' : ''}> ${t}</label>`).join('');
+  for (const [f] of TO_CHK) if (!off[f]) $('to-' + f).onchange = (e) => { S[f] = e.target.checked; toChanged(); };
+}
+function initTonne() { // Bedienelemente einmal anlegen
+  const S = CFG.vp.tonne, Z = CFG.vp.altzaun, opt = (o) => Object.entries(o).map(([k, x]) => `<option value="${k}">${x}</option>`).join('');
+  $('to-design').innerHTML = opt(Object.fromEntries(Object.entries(TH.DESIGNS).map(([k, d]) => [k, `${k} · ${d.name}`]))); $('to-mat').innerHTML = opt(Object.fromEntries(Object.entries(TH.MATS).map(([k, m]) => [k, m.name])));
+  $('toDir').innerHTML = [[0, 'Hof'], [90, 'Straße'], [-90, 'Haus'], [180, 'Zaun']].map(([r, t]) => `<button data-r="${r}">${t}</button>`).join('');
+  $('toDir').querySelectorAll('button').forEach(b => b.onclick = () => { S.rot = +b.dataset.r; toChanged(); renderToPos(); });
+  const fld = ([id, l, mn, mx, st], val, un) => `<div class="field${id === 'to-rot' || id === 'tz-h' ? ' full' : ''}"><label for="${id}" class="glbl">${l}</label><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${val}"><span class="val" id="${id}-v">${f2(val)}${un}</span></div>`;
+  $('toPos').innerHTML = TO_POS.map(p => fld(p, S[p[5]], p[6])).join(''); for (const [id, , , , , f] of TO_POS) $(id).oninput = (e) => { S[f] = +e.target.value; toChanged(); renderToPos(); };
+  $('toZaun').innerHTML = TO_ZAUN.map(p => fld(p, Z[p[5]], ' m')).join(''); for (const [id, , , , , f] of TO_ZAUN) $(id).oninput = (e) => { Z[f] = +e.target.value; $(id + '-v').textContent = f2(Z[f]) + ' m'; toChanged(); };
+  for (const f of ['design', 'mat', 'handle', 'pullMode', 'wash']) $('to-' + f).onchange = (e) => { S[f] = e.target.value; renderToOpts(); toChanged(); renderToBins(); };
+  $('to-clear').oninput = (e) => { S.clear = +e.target.value; $('to-clear-v').textContent = Math.round(S.clear * 100) + ' cm'; toChanged(); };
+  $('to-on').onchange = (e) => { S.on = e.target.checked; toChanged(); };
+  $('toReset').onclick = () => { for (const f of ['hof', 'str', 'rot']) S[f] = CFG0.vp.tonne[f]; toChanged(); renderToPos(); };
+  $('toV1').onclick = () => setView('tonne'); $('toV2').onclick = () => setView('tonneStr'); $('toV3').onclick = () => setView('tonneTop');
+  $('toOpen').onclick = () => toCmd(T => TH.setAll(T, 'open')); $('toOut').onclick = () => toCmd(T => TH.setAll(T, 'out')); $('toShut').onclick = () => toCmd(T => TH.setAll(T, 'shut'));
+}
+function renderTonne() { renderToOpts(); renderToPos(); renderToBins(); }
 function markCustom() { if (ST.variant !== 'eigen') { ST.variant = 'eigen'; $('variant').value = 'eigen'; } }
 function afterEdit(keepEditor) {
   const p = ST.plants.find(x => x.id === ST.sel);
@@ -3943,7 +4168,7 @@ $('sunD').addEventListener('input', (e) => { ST.sunDay = +e.target.value; update
 $('addSp').innerHTML = Object.entries(SPECIES).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join('');
 $('addBtn').onclick = () => { const p = mk($('addSp').value, 2.4, 1.0); ST.plants.push(p); ST.sel = p.id; markCustom(); rebuildPlants(); afterEdit(); toast('Pflanze ' + ST.plants.length + ' eingefügt. In der Draufsicht verschieben.'); };
 $('resetBtn').onclick = () => { const id = ST.variant === 'eigen' ? 'H' : ST.variant; $('variant').value = id; loadVariant(id); toast('Variante zurückgesetzt'); };
-$('asReset').onclick = () => { Object.assign(CFG.balcony, clone(CFG0.balcony)); Object.assign(CFG.terrace, clone(CFG0.terrace)); CFG.haus.floor0 = CFG0.haus.floor0; CFG.lattice = CFG0.lattice; for (const k of SITE_KEYS) Object.assign(CFG[k], clone(CFG0[k])); for (const k of ['garage', 'pav', 'nb']) Object.assign(CFG.vp[k], clone(CFG0.vp[k])); renderAssumeVP(); buildVorplatz(); renderAssume(); renderStairFields(); renderSaunaFields(); placeRoot(); buildWinLabels(); buildHouseNb(); rebuildSite(); updateSun(); applyLabels(); renderInsights(); save(); };
+$('asReset').onclick = () => { Object.assign(CFG.balcony, clone(CFG0.balcony)); Object.assign(CFG.terrace, clone(CFG0.terrace)); CFG.haus.floor0 = CFG0.haus.floor0; CFG.lattice = CFG0.lattice; for (const k of SITE_KEYS) Object.assign(CFG[k], clone(CFG0[k])); for (const k of ['garage', 'pav', 'nb']) Object.assign(CFG.vp[k], clone(CFG0.vp[k])); renderAssumeVP(); buildVorplatz(); buildTonne(); renderAssume(); renderStairFields(); renderSaunaFields(); placeRoot(); buildWinLabels(); buildHouseNb(); rebuildSite(); updateSun(); applyLabels(); renderInsights(); save(); };
 $('copyBtn').onclick = () => {
   const txt = JSON.stringify({ balkon: CFG.balcony, pflanzen: ST.plants.map((p, i) => ({ nr: i + 1, art: SPECIES[p.sp].name, vorGiebel_m: +p.u.toFixed(2), abGartenecke_m: +p.v.toFixed(2), hoehe_m: p.top, breite_m: p.w, stamm_m: p.stem, quer: p.rot === 90 })) }, null, 1);
   const fb = () => { const ta = $('copyFallback'); ta.hidden = false; ta.value = txt; ta.select(); toast('Text markiert, bitte kopieren'); };
@@ -3954,6 +4179,7 @@ panelEl.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click'
   panelEl.querySelectorAll('.tabpane').forEach(p => { p.hidden = p.id !== b.getAttribute('aria-controls'); });
   const was = ST.tab; ST.tab = b.id;
   if (b.id === 't-vp') renderVP();
+  if (b.id === 't-to') { renderTonne(); if (!ST.view.startsWith('tonne')) setView('tonne'); }
   if (b.id === 't-ga') { renderGa(); if (!GA_VIEWS.includes(ST.view)) setView('gaIn'); }
   if ((was === 't-vp') !== (b.id === 't-vp')) rebuildSight();
 }));
@@ -4096,7 +4322,7 @@ $('plToggle').onclick = () => { plantGrp.visible = !plantGrp.visible; $('plToggl
 // ---------- Kamerafahrt (vom Hausmodell in jedem Bild aufgerufen) ----------
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function step(now) {
-  const dr = driveStep(now);
+  const dr = [driveStep(now), toStep(now)].some(Boolean);
   if (!tween) return dr;
   if (!active()) { tween = null; return false; }
   const k = tween.dur ? Math.min(1, (now - tween.t0) / tween.dur) : 1, e = ease(k);
@@ -4112,11 +4338,11 @@ if (!ST.plants.some(isVP)) ST.plants = ST.plants.concat(b1Plan());
 else if (ST.b1Migrate) { const bed = VP.beete.find(b => b.id === 'B1').pts; ST.plants = ST.plants.filter(p => !(B1_TREE_SP.includes(p.sp) && inPoly(p.u, p.v, bed))).concat(B1_TREES.fireglow.plants()); }
 placeRoot();
 renderVariantSelect();
-buildTerrain(); buildWinLabels(); buildHouseNb(); buildContext(); buildSite(); buildVorplatz(); buildCtxTrees(); drawGround();
+buildTerrain(); buildWinLabels(); buildHouseNb(); buildContext(); buildSite(); buildVorplatz(); buildTonne(); buildCtxTrees(); drawGround();
 rebuildPlants(); rebuildSight(); updateSun();
-renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderSaunaFields(); renderSauna(); renderVP(); renderGaFields(); renderGa();
+renderCoverage(); renderPlants(); renderSpecies(); renderInsights(); renderAssume(); renderAssumeVP(); renderStairFields(); renderStair(); renderSaunaFields(); renderSauna(); renderVP(); renderGaFields(); renderGa(); initTonne(); renderTonne();
 applyLabels();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawGround(); buildWinLabels(); buildHouseNb(); buildVorplatz(); rebuildPlants(); applyLabels(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawGround(); buildWinLabels(); buildHouseNb(); buildVorplatz(); buildTonne(); rebuildPlants(); applyLabels(); });
 
 return {
   panel: panelEl,
@@ -4136,6 +4362,6 @@ return {
     ST.walkAt = ''; return { x: -9.6 + OFF_X, y: 29.6, look: -95 };
   },
   terrace() { const T = CFG.terrasse; return { x0: T.uA + OFF_X, x1: T.over - T.curb + OFF_X, y0: -T.depth + T.curb, y1: 0, z: T.top - T.fill - CFG.haus.floor0 }; },
-  debug: { gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
+  debug: { tonneGeo, tonneChecks, altzaunGeo, showDrive, DRIVE, drag: () => drag, gateCalc, gaCarCalc, benchCalc, giGeo, planDrive, driveObstacles, MY, ST, CFG, VP, vpGroups, vpCoverage, renderVP, setView, loadVariant, coverage, setSeason, rebuildSite, groundH, stairPlan, stairChecks },
 };
 };

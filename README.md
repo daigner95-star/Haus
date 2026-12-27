@@ -5,7 +5,7 @@ Ein gemeinsames 3D-Modell von Haus und Garten:
 - **Wohnungen 2 und 3** als Maisonette in OG und DG
 - **Garten:** Gelände nach Aufmaß, Terrasse, Hang zum Bach, Sichtschutz zum Nachbarn, Treppe zum Bach
 
-Seite: `index.html`, der Garten-Teil liegt in `garten/garten.js`. three.js 0.147 (MIT-Lizenz) liegt lokal in `vendor/`, es werden keine externen Dienste geladen.
+Seite: `index.html`, der Garten-Teil liegt in `garten/garten.js`, das Tonnenhaus in `garten/tonnenhaus.js`. three.js 0.147 (MIT-Lizenz) liegt lokal in `vendor/`, es werden keine externen Dienste geladen.
 
 **Ansichten:** Außen, Puppenhaus (Dach und obere Geschosse ausgeblendet), Rundgang auf Augenhöhe (Handy: wischen und auf den Boden tippen, Computer: W A S D), Grundriss mit Flächen. Die Beispielmöblierung in OG und DG lässt sich ein- und ausblenden.
 
@@ -29,6 +29,8 @@ Oben auf **Garten** tippen. Das Haus ist dasselbe Modell wie in den Wohnungen, d
 - **Bachseite:** Terrassenmauer, Hang, Bach und Grenzen aus dem Aufmaß des Vermessers (16.01.2024, Höhen DHHN2016), als Dreiecksnetz hinterlegt. Seither Gebautes (Betonbalken, Geländer, Kalksteinmauer, Beet) nach Fotos vom 11.11.
 - **Treppe zum Bach:** Beton-Blockstufen auf dem bestehenden Weg, mit Podesten in den Bögen. Stufenhöhe, Auftritt, Bogenradius und Breite sind einstellbar; geprüft werden Steigung, Auftritt, Schrittmaß, Trittfläche innen und Lauflänge, dazu ein Längsschnitt.
 - **Annahmen:** Im Tab „Annahmen“ steht, was aus dem Aufmaß stammt, was am Meterstab abgelesen und was geschätzt ist. Nachbarhaus und Nachbarbalkon sind aus Fotos geschätzt.
+- **Tonnenhaus:** Mülltonnenhäuschen im Beet B4 an der Straße, übernommen aus dem Tonnenhaus-Planer (Bauarten A–F, Material, Tonnen, Waschplatz). Im Modell ziehen verschiebt es, ein Fach antippen öffnet es. Lage, Drehung und Abstände per Regler, dazu Prüfungen gegen Pflaster, Straße, Zaun, Mast, Pavillon und Durchfahrt.
+- **Zaun NW zur Straße (Bestand):** Er endet auf unserem Grund und bleibt. Annahme nach Fotos, nicht gemessen: Zaunende 2,00 m von der Pflasterkante und 1,30 m vom Asphalt, 1,10 m hoch. Im Reiter Tonnenhaus einstellbar. Die Grenze im Modell ist weiterhin die aus dem Kataster.
 
 Gartenkoordinaten: „vor Giebel“ = Abstand von der Südost-Hauswand Richtung Nachbar, „ab Gartenecke“ = Abstand von der Hausecke Süd Richtung Straße. Umrechnung ins Hausmodell: Gartenkoordinate = Hauskoordinate x − 13,54 m; Höhe 0 im Garten = Gelände am Südost-Giebel, 0,25 m unter FFB EG. Der Sonnenstand wird für Datum und Uhrzeit (Regler im Garten) mit der auf etwa 1 km gerundeten Lage des Hauses gerechnet, mit Sommerzeit. Sommer/Winter stellt Laub und Datum (21. Juni bzw. 21. Dezember) um. Eigene Pflanzanordnungen speichert der Browser.
 
