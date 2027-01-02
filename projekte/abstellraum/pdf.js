@@ -48,7 +48,7 @@ const OUT=path.join(__dirname,'Abstellraum-Einkauf-und-Zuschnitt.pdf');
   [[R.D-1.8,3.6]].forEach(()=>{t+=scr(0.9,R.D-1.8,8)+scr(0.9,3.6,8)+scr(bx-R.lb,R.D-3.6,8)+scr(bx-R.lb,1.8,8);});
   t+=`<rect x="${20+(R.px+0.5)*s2}" y="${14+1*s2}" width="${30*s2}" height="${40*s2}" fill="none" stroke="#555" stroke-dasharray="5 3"/>`+txt(20+(R.px+R.bay/2)*s2,14+20*s2,'Box 30 × 40',9.5)+txt(20+(R.px+R.bay/2)*s2,10,'hinten (Rohre)',8.5)+txt(20+(R.px+R.bay/2)*s2,14+R.D*s2+11,'vorne',8.5)
     +txt(20+(bx+R.px+1)*s2,14+(R.D-3.6)*s2+3,'3,6',8.5,'start','fill="#c0392b"')+txt(20+(bx+R.px+1)*s2,14+1.8*s2+3,'1,8',8.5,'start','fill="#c0392b"')+txt(17,14+(R.D-1.8)*s2+3,'1,8',8.5,'end','fill="#c0392b"')+txt(17,14+3.6*s2+3,'3,6',8.5,'end','fill="#c0392b"');
-  const top=`<svg viewBox="0 0 ${20+(bx+R.px+6)*s2} ${14+R.D*s2+16}" style="width:100%;display:block">${t}</svg>`;
+  const top=`<svg viewBox="0 0 ${20+(bx+R.px+6)*s2} ${14+R.D*s2+16}" style="width:72%;display:block;margin:0 auto">${t}</svg>`;
 
   /* Stangen */
   let sn=0;const bar=(r,pre)=>{const w=680,o=p.bars[pre];let x=R.trim,s='';
@@ -58,16 +58,16 @@ const OUT=path.join(__dirname,'Abstellraum-Einkauf-und-Zuschnitt.pdf');
   const buyW=k=>count(k).map(x=>`<tr><td>☐ <b>Leiste Fichte gehobelt und gefast ${R.name[k]} mm</b></td><td class="n"><b>${x.n} × ${f1(x.c/100)} m</b></td><td class="n">${eur(R.price[k])}/m</td><td class="n">${eur(x.n*x.c/100*R.price[k])}</td></tr>`).join('');
   const grp={};p.parts.forEach(q=>{const g=grp[q.id+q.what]=grp[q.id+q.what]||{...q,n:0};g.n++;});
   const note={A:'F3 hinten und vorne: je 2 Löcher Ø 5,5 in die schmale 35er-Fläche, durch 5,4 cm Holz, '+f1(zB+2-R.lt)+' und '+f1(zB+4-R.lt)+' cm ab unten (für C). F4: je 3 Löcher Ø 6,5 durch 3,5 cm Holz für die Wand (Höhen Seite 4).',
-    B:'Alle 4: 2 Löcher Ø 5,5 in die schmale 35er-Fläche, durch 5,4 cm Holz, 2 und 4 cm ab unten, seitlich leicht versetzt (für C). F1 zusätzlich je 2 Löcher Ø 6,5 für die Wand.',C:'keine Löcher, mit Ø 3 vorbohren',
+    B:'Alle 4: 2 Löcher Ø 5,5 in die schmale 35er-Fläche, durch 5,4 cm Holz, 2 und 4 cm ab unten, seitlich leicht versetzt (für C). F1 zusätzlich je 3 Löcher Ø 6,5 durch 3,5 cm Holz für die Wand (Höhen Seite 4).',C:'keine Löcher, mit Ø 3 vorbohren',
     D:'2 Löcher Ø 5,5 durch die 54er-Breite, mittig in der 20er-Kante: <b>1,8 cm</b> vom einen, <b>3,6 cm</b> vom anderen Ende',E:'2 Löcher Ø 5 je Ende, flach',F:'Löcher Ø 5,5 flach über den Pfosten: '+fx.map(x=>f1(x+R.px/2)).join(' · ')+' cm',G:'Löcher Ø 5,5 flach: '+f1(R.px/2)+' und '+f1(p.WR-R.px/2)+' cm',H:'2 Löcher, in tragendes Holz schrauben'};
   const partRows=Object.values(grp).map(g=>`<tr><td class="lab"><span class="sw" style="background:${colOf[g.id]}"></span>☐ ${g.id}</td><td>${g.what}</td><td>${R.name[g.sec]}</td><td class="n"><b>${g.n} ×</b></td><td class="n"><b>${f1(g.L)} cm</b></td><td><small>${g.what.includes('Reserve')?'wie D, für spätere Fächer':note[g.id]}</small></td></tr>`).join('');
 
-  const nD=2*lv.length,s80=2*nD+12+8+4+2*R.spare,stop=nD,bx2={};lv.filter(l=>l.h).forEach(l=>(bx2[l.h]=bx2[l.h]||[]).push(l.n));
+  const nD=2*lv.length,s80=2*nD+12+8+4+2*R.spare+2,stop=nD,bx2={};lv.filter(l=>l.h).forEach(l=>(bx2[l.h]=bx2[l.h]||[]).push(l.n));
   const inner=h=>Math.floor(37*27*(h-1)/1000);
   const boxRows=Object.keys(bx2).map(Number).sort((a,c)=>c-a).map(h=>`<tr><td>☐ <b>Eurobox 40 × 30 × ${f1(h)} cm</b></td><td class="n"><b>${bx2[h].length} Stück</b></td><td class="n">ca. ${inner(h)} l</td><td><small>${bx2[h].map(x=>x.replace(/,/g,' /')).join(' · ')}</small></td></tr>`).join('');
   const wall=(k,c)=>{const ls=p.lv[k].filter(l=>l.ok);return c.filter(z=>!ls.some(l=>Math.abs(z-l.z+1)<4));};
   const pick=(k,lo,hi)=>{for(let z=lo;z<=hi;z++)if(wall(k,[z]).length)return z;return lo;};
-  const w4=[pick('R',58,75),pick('R',130,150),pick('R',188,197)],w1=[pick('L1',138,150),pick('L1',190,197)];
+  const w4=[pick('R',58,75),pick('R',130,150),pick('R',188,197)],w1=[pick('L1',128,145),pick('L1',164,178),pick('L1',188,197)];
   const marks=(k,off)=>p.lv[k].filter(l=>l.ok).map(l=>f1(l.z-off)).join(' · ');
   const chk=a=>'<ul class="chk">'+a.map(x=>`<li>☐ ${x}</li>`).join('')+'</ul>';
   const mP=p.m.P*R.price.P,mL=p.m.L*R.price.L;
@@ -81,7 +81,7 @@ const OUT=path.join(__dirname,'Abstellraum-Einkauf-und-Zuschnitt.pdf');
   <div class="page"><h1>Regal im Abstellraum</h1><div class="sub">Projekt 5, Modell D · Leisten statt Platten · alle Maße in cm · Stand ${new Date().toLocaleDateString('de-DE')}</div>
   <div class="ov"><div>${front}<small>Ansicht vom Raum aus. Zahlen außen: Oberkante Auflage ab Boden.</small></div><div>
   <div class="box"><b>So ist es gebaut</b><ul><li><b>${f1(p.W)} breit, ${R.D} tief, ${f1(H)} hoch</b>, ${f1(p.pipe)} vor der Rohrwand.</li><li><b>F3 + F4:</b> Turm am Boden, an der Türwand verschraubt.</li><li><b>F1 + F2:</b> hängen auf zwei Tragriegeln (C) zwischen Turm und Rückwand. F1 ist an der Rückwand verschraubt.</li><li>Jede Box steht auf <b>zwei Auflagen (D)</b> und zieht sich wie eine Schublade.</li><li><b>5-cm-Raster:</b> Fach = Boxhöhe + 3. Umbauen heißt: 4 Schrauben lösen, 2 Leisten versetzen.</li><li>Bis ca. 20 kg je Box.</li></ul></div>
-  <div class="box warn"><b>Vor dem Einkauf prüfen</b>${chk([`<b>Breite</b> Rückwand–Türwand an der Regalstelle unten, in der Mitte und auf 2 m: überall mindestens <b>${f1(p.W+0.5)}</b>? Sonst Fachbreite ${R.bay} kürzen, aber nicht unter 30,6.`,`<b>Höhe</b> bis Rohrverteiler mit Ventilen: mindestens <b>${f1(H+1)}</b> (gemessen ${f1(p.vtUK)}).`,`<b>Rohre</b> ragen auf ganzer Höhe höchstens ${f1(p.pipe)} vor?`,`<b>Wände:</b> Woraus sind Rückwand und Türwand? Davon hängen Schrauben oder Dübel ab. Leitungen orten.`,`<b>Box</b> 40 × 30 zur Hand? Breite außen höchstens 30,2, Höhen wie in der Liste.`])}</div>
+  <div class="box warn"><b>Vor dem Einkauf prüfen</b>${chk([`<b>Höhe</b> bis Rohrverteiler mit Ventilen: mindestens <b>${f1(H+1)}</b> (gemessen ${f1(p.vtUK)}).`,`<b>Rohre</b> ragen auf ganzer Höhe höchstens ${f1(p.pipe)} vor?`,`<b>Wände</b> (Holzständer mit Fermacell): Wo sitzen die Ständer? Die Pfosten stehen mittig 33 und 69 vor der Rohrwand. Plattendicke prüfen, gerechnet mit 1,25.`,`<b>Box</b> 40 × 30 zur Hand? Breite außen höchstens 30,2, Höhen wie in der Liste.`])}</div>
   <div class="box"><b>Was passt hinein</b> (geschätzt)<ul><li>Klopapier, Box 32: ca. 18 Rollen</li><li>Küchentücher, Box 32: 6 Rollen stehend</li><li>Pfand, Box 32 im 45er-Fach: ca. 12 Flaschen 1,5 l stehend</li><li>Putzmittel: Flaschen bis ca. 35 hoch, ab 1,60 m über Boden (Kinder)</li></ul></div></div></div></div>
 
   <div class="page"><h2>Einkaufsliste 1 · Sägewerk Gasteiger (Katalog 2026, Seite 58)</h2>
@@ -90,10 +90,11 @@ const OUT=path.join(__dirname,'Abstellraum-Einkauf-und-Zuschnitt.pdf');
   <h2>Einkaufsliste 2 · Euroboxen</h2><table><tr><th>Was</th><th class="n">Menge</th><th class="n">Inhalt</th><th>Wofür</th></tr>${boxRows}</table>
   <ul><li>Geschlossen, ohne Deckel, alle vom gleichen Hersteller. Grifflöcher vorne helfen beim Ziehen.</li><li><b>40 × 30 × 42 gibt es bei Auer nicht</b> (dort nur 60 × 40). Für Pfand deshalb die 32er-Box in einem 45er-Fach.</li></ul>
   <h2>Einkaufsliste 3 · Schrauben und Kleinteile</h2><table><tr><th>Was</th><th class="n">Nötig</th><th class="n">Kaufen</th><th>Wofür</th></tr>
-  <tr><td>☐ <b>Senkkopf 5 × 80 mm, Teilgewinde</b></td><td class="n">${s80}</td><td class="n">${Math.ceil(s80*1.1/50)*50}</td><td><small>Auflagen ${2*nD}, Reserve-Auflagen ${2*R.spare}, Tragriegel 12, Kopf- und Fußleisten 12</small></td></tr>
-  <tr><td>☐ <b>Senkkopf 4,5 × 50 mm</b></td><td class="n">10</td><td class="n">20</td><td><small>Querriegel E 8, Hakenleiste 2 (Holzwand)</small></td></tr>
+  <tr><td>☐ <b>Senkkopf 5 × 80 mm, Teilgewinde</b></td><td class="n">${s80}</td><td class="n">${Math.ceil(s80*1.1/50)*50}</td><td><small>Auflagen ${2*nD}, Reserve-Auflagen ${2*R.spare}, Tragriegel 12, Kopf- und Fußleisten 12, Hakenleiste 2</small></td></tr>
+  <tr><td>☐ <b>Senkkopf 4,5 × 50 mm</b></td><td class="n">8</td><td class="n">20</td><td><small>Querriegel E</small></td></tr>
   <tr><td>☐ <b>Senkkopf 4 × 25 mm</b></td><td class="n">${stop}</td><td class="n">50</td><td><small>Anschlag hinten, damit keine Box in die Rohre rutscht</small></td></tr>
-  <tr><td>☐ <b>Wandschrauben 6 × 100 mm</b></td><td class="n">10</td><td class="n">12</td><td><small>F1 und F4. Holzwand: direkt. Mauerwerk oder Gipskarton: passende Dübel dazu</small></td></tr>
+  <tr><td>☐ <b>Holzschrauben 6 × 100 mm</b> mit Unterlegscheibe</td><td class="n" rowspan="2">zusammen 12</td><td class="n">12</td><td><small>F1 und F4, wo ein Holzständer hinter dem Pfosten sitzt</small></td></tr>
+  <tr><td>☐ <b>Metall-Hohlraumdübel M6</b> für 12,5-mm-Platte, dazu Gewindeschrauben M6 × 80 mit Scheibe</td><td class="n">12</td><td><small>F1 und F4, wo nur Fermacell ist. Plattendicke beim ersten Loch messen. Rest zurückgeben</small></td></tr>
   <tr><td>☐ Unterlagen 1–10 mm (Keile oder Plättchen)</td><td class="n"></td><td class="n">1 Pack</td><td><small>Luft zur Rückwand, unebener Boden</small></td></tr>
   <tr><td>☐ Besenhalter zum Klemmen, Haken</td><td class="n">2 + 1</td><td class="n"></td><td><small>Wischer und Bügelbrett an Leiste H</small></td></tr><tr><td>☐ Hartwachsöl, Schleifpapier 180</td><td class="n"></td><td class="n">nach Wunsch</td><td><small>nicht nötig, macht das Holz aber abwischbar</small></td></tr></table>
   <p><small>Verzinkte Schrauben reichen innen. Gasteiger führt Edelstahl (Katalog S. 45, je 100 Stück): 5 × 80 54,10 € · 4,5 × 50 17,20 € · 4 × 25 9,70 € · 6 × 100 80,50 €.</small></p></div>
@@ -113,17 +114,18 @@ const OUT=path.join(__dirname,'Abstellraum-Einkauf-und-Zuschnitt.pdf');
   <li><b>Oberteil:</b> F1 und F2 mit den Tragriegeln C verschrauben, durch den Pfosten von außen. C liegt innen an den Pfosten, unten bündig, und steht rechts ${f1(R.bay+R.px)} cm über F2 hinaus. Die untersten Auflagen liegen auf C auf.</li></ol></div>
   <div>${top}<small>Draufsicht auf ein Fach. Rot: Schrauben 5 × 80, Maße ab Pfosten-Außenkante.</small>
   <h3>Im Abstellraum (zu zweit)</h3><ol>
-  <li>Leitungen in Rückwand und Türwand orten. Beide Teile hineintragen.</li>
+  <li><b>Ständer und Leitungen orten</b> (Rückwand: Zählerschrank und Heizung), Ständer anzeichnen. Beide Teile hineintragen.</li>
   <li><b>Ca. 35 cm vor der Endlage</b> aufstellen, weil hinten der Rohrverteiler stört. Turm rechts, Oberteil auf zwei Stützen (ca. ${f1(zB)} cm) halten.</li>
   <li>Riegel C von außen an F3 schrauben, je 2 Schrauben. Kopfleisten F oben auf alle Pfosten.</li>
-  <li>Alles nach hinten schieben: Hinterkante <b>${f1(p.pipe)} cm vor der Rohrwand</b>. Ins Lot stellen, unterlegen.</li>
-  <li><b>F4 an die Türwand:</b> je Pfosten auf ${w4.join(', ')} cm Höhe.</li>
-  <li><b>F1 an die Rückwand:</b> je Pfosten auf ${w1.join(' und ')} cm Höhe. Spalt vorher satt unterlegen. <b>Erst danach die Stützen weg.</b></li>
+  <li>Mit den Stützen nach hinten schieben: Hinterkante <b>${f1(p.pipe)} cm vor der Rohrwand</b>. Ins Lot stellen, unterlegen.</li>
+  <li><b>Wandlöcher anzeichnen</b> durch die Pfosten. F4 auf ${w4.join(', ')} cm, F1 auf ${w1.join(', ')} cm Höhe.</li>
+  <li><b>Ständer dahinter:</b> 6 × 100, Ø 4 vorbohren. <b>Nur Fermacell:</b> Regal vorziehen, Hohlraumdübel setzen und spreizen, zurückschieben, mit M6 × 80 anschrauben.</li>
+  <li><b>F4 zuerst, dann F1.</b> Spalt an F1 satt unterlegen. <b>Erst danach die Stützen weg.</b></li>
   <li><b>Anschlag:</b> Box vorne bündig einsetzen, hinter dem Boxboden anzeichnen. Je Auflage eine 4 × 25, 1 cm vorstehen lassen.</li>
-  <li>Leiste H an die linke Wand, Oberkante ca. 1,50 m.</li></ol></div></div>
+  <li>Leiste H an die linke Wand, Oberkante ca. 1,50 m, mit 5 × 80 in die Ständer.</li></ol></div></div>
   <h2>Später umbauen</h2><div class="cols"><div><table><tr><th>Boxhöhe</th>${R.boxH.map(h=>`<th class="n">${f1(h)}</th>`).join('')}</tr><tr><td><b>Fach mindestens</b></td>${R.boxH.map(h=>`<td class="n"><b>${Math.ceil((h+R.lt+0.3)/5)*5}</b></td>`).join('')}</tr></table></div>
   <div><small>Links und Mitte sind je ${p.top-R.zL} cm zu verteilen, rechts ${p.top-R.zR}. Auflagen auf gleicher Höhe anschrauben, Ø 3 vorbohren. Im Fach ist wenig Platz: Winkelvorsatz nehmen. Ohne Box: ein Brett 30 × 40 auf die Auflagen legen.</small></div></div>
-  <p><small><b>Annahmen:</b> Rahmen nach Aufmaß vom 28.11. (Breite 108, Rohre ${f1(p.pipe)}, Rohrverteiler ${f1(p.vtUK)}). Boxinhalte sind ein Vorschlag. Die Tragkraft ist überschlagen, kein Statiknachweis. Der linke Teil hält nur mit fester Verschraubung an der Rückwand.</small></p></div></body></html>`;
+  <p><small><b>Annahmen:</b> Rahmen nach Aufmaß vom 28.11. (Breite 108, mindestens 107,5 bestätigt, Rohre ${f1(p.pipe)}, Rohrverteiler ${f1(p.vtUK)}). Boxinhalte sind ein Vorschlag. Die Tragkraft ist überschlagen, kein Statiknachweis. An F1 hängen voll beladen (20 kg je Box) ca. 65 kg. Sechs Befestigungen tragen in 12,5 mm Fermacell laut Hersteller je 50 kg (Dübel).</small></p></div></body></html>`;
   await pg.setContent(html,{waitUntil:'load'});
   await pg.pdf({path:OUT,format:'A4',printBackground:true,margin:{top:'11mm',bottom:'13mm',left:'12mm',right:'12mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',
     footerTemplate:'<div style="font-size:8px;width:100%;text-align:center;color:#666">Abstellraum · Seite <span class="pageNumber"></span>/<span class="totalPages"></span></div>'});
